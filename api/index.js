@@ -58,7 +58,7 @@ function createDefaultState() {
     undoStack: [],
     nextSongId: 26,
     nextPlaylistId: 5,
-    currentSongId: 1,
+    currentSongId: 24,
     activePlaylistId: -1,
     isPlaying: false,
     shuffle: false,
