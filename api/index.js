@@ -306,6 +306,76 @@ async function readBody(req) {
   return {};
 }
 
+const ytCache = new Map();
+const YT_CACHE_TTL_MS = 5 * 60 * 1000;
+const YT_CACHE_MAX = 32;
+
+async function searchYouTubeMusic(query) {
+  const key = String(query || '').trim().toLowerCase();
+  if (!key) return null;
+
+  const now = Date.now();
+  const cached = ytCache.get(key);
+  if (cached && (now - cached.storedAt) < YT_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const payload = {
+    context: {
+      client: {
+        clientName: 'WEB_REMIX',
+        clientVersion: '1.20240101.01.00'
+      }
+    },
+    query,
+    params: 'EgWKAQIIAWoMEAMQBBAJEAoQBRAV'
+  };
+
+  try {
+    const r = await fetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Origin': 'https://music.youtube.com',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) return null;
+    const data = await r.json();
+
+    if (ytCache.size >= YT_CACHE_MAX) {
+      let oldestKey = null;
+      let oldestTime = Infinity;
+      for (const [k, v] of ytCache.entries()) {
+        if (v.storedAt < oldestTime) {
+          oldestTime = v.storedAt;
+          oldestKey = k;
+        }
+      }
+      if (oldestKey !== null) ytCache.delete(oldestKey);
+    }
+    ytCache.set(key, { data, storedAt: now });
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function extractFirstYtVideoId(ytJson) {
+  const sections = ytJson?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents;
+  if (!Array.isArray(sections)) return '';
+  for (const sec of sections) {
+    const shelf = sec && sec.musicShelfRenderer;
+    if (!shelf || !Array.isArray(shelf.contents)) continue;
+    for (const entry of shelf.contents) {
+      const videoId = entry?.musicResponsiveListItemRenderer?.playlistItemData?.videoId;
+      if (videoId) return videoId;
+    }
+  }
+  return '';
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -328,22 +398,12 @@ module.exports = async (req, res) => {
 
   if (method === 'GET' && pathname === '/api/online/ytmusic') {
     const q = (url.searchParams.get('q') || '').trim();
-    if (!q) return res.status(200).json({ results: [] });
-    try {
-      const r = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=SoundSpace&limit=8`);
-      const j = await r.json();
-      const results = Array.isArray(j?.data) ? j.data.map(t => ({
-        title: t.title || 'Unknown',
-        artist: t.user?.name || 'Artist',
-        album: 'Audius',
-        durationSec: t.duration || 180,
-        streamUrl: `https://api.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=SoundSpace`,
-        artworkUrl: t.artwork?.['480x480'] || t.artwork?.['150x150'] || ''
-      })) : [];
-      return res.status(200).json({ results });
-    } catch (_) {
-      return res.status(200).json({ results: [] });
+    if (!q) return res.status(200).json({ contents: null });
+    const ytJson = await searchYouTubeMusic(q);
+    if (!ytJson) {
+      return res.status(502).json({ error: 'YouTube Music search unavailable' });
     }
+    return res.status(200).json(ytJson);
   }
 
   if (method === 'GET' && pathname === '/api/resolve-stream') {
@@ -353,9 +413,17 @@ module.exports = async (req, res) => {
     if (s.streamUrl && !s.streamUrl.includes('itunes.apple.com')) {
       return res.status(200).json({ ok: true, full: true, audioUrl: s.streamUrl, durationSec: s.durationSec });
     }
-    // Try Audius search on serverless cloud
+    // 1. Try YouTube Music full-length stream first
+    const q = `${s.title} ${s.artist}`;
+    const ytJson = await searchYouTubeMusic(q);
+    const videoId = extractFirstYtVideoId(ytJson);
+    if (videoId) {
+      s.streamUrl = `yt:${videoId}`;
+      saveState(st);
+      return res.status(200).json({ ok: true, full: true, audioUrl: s.streamUrl, durationSec: s.durationSec });
+    }
+    // 2. Fallback to Audius full-length stream on serverless cloud
     try {
-      const q = `${s.title} ${s.artist}`;
       const r = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=SoundSpace&limit=1`);
       const j = await r.json();
       if (Array.isArray(j?.data) && j.data[0]?.id) {
