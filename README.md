@@ -60,6 +60,10 @@ Every core structure in `src/dsa/` is implemented manually without STL container
 │   ├── library.txt              # Persisted song catalog
 │   ├── playlists.txt            # Persisted playlist definitions
 │   └── queue.txt                # Persisted queues and playback state
+├── deployment/
+│   ├── .vercelignore            # Files excluded from Vercel deployments
+│   ├── build.bat                # Windows MinGW build script
+│   └── vercel.json              # Vercel routing configuration
 ├── docs/
 │   └── screenshots/             # UI screenshots for this README
 ├── public/
@@ -75,19 +79,17 @@ Every core structure in `src/dsa/` is implemented manually without STL container
 │   └── main.cpp                 # Server entry point (default port 8080)
 ├── tests/
 │   └── dsa_tests.cpp            # Unit tests for DSA modules, engine, persistence, benchmarks
-├── build.bat                    # Windows MinGW build script
-├── Makefile                     # GNU Make build and test targets
-└── vercel.json                  # Vercel routing configuration
+└── Makefile                     # GNU Make build and test targets
 ```
 
 ## Build and Run Locally
 
 Requires Windows and MinGW `g++` with C++14 support (`-lws2_32 -lwinhttp`).
 
-### Using `build.bat`
+### Using `deployment/build.bat`
 
 ```bat
-build.bat
+deployment\build.bat
 soundspace.exe
 ```
 
@@ -109,7 +111,7 @@ Open `http://localhost:8080` in a browser. Pass an optional port argument (`soun
 
 ### Vercel Deployment (Optional)
 
-The repository includes `vercel.json` and `api/index.js` to host `public/` statically with a serverless JavaScript mirror of the C++ API. Local desktop execution uses `soundspace.exe`.
+The repository includes `deployment/vercel.json`, `deployment/.vercelignore`, and `api/index.js` to host `public/` statically with a serverless JavaScript mirror of the C++ API. Move `vercel.json` and `.vercelignore` back to the repository root if deploying directly from the root on Vercel. Local desktop execution uses `soundspace.exe`.
 
 ## Running Unit Tests
 
