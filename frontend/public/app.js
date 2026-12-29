@@ -650,6 +650,21 @@
       }
     }
 
+    if (state.sidebarFilter === 'all') {
+      html += `
+        <div class="sidebar-section-divider"></div>
+        <button class="lib-item ${state.view === 'benchmarks' ? 'active' : ''}" data-nav="benchmarks">
+          <div class="lib-art lib-art-bench">
+            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M1 14V2h1.5v10.5H15V14H1zm3-3V7h2v4H4zm3.5 0V4.5h2V11h-2zm3.5 0V2.5h2V11h-2z"/></svg>
+          </div>
+          <div class="lib-item-text">
+            <div class="lib-item-title">Benchmarks Lab</div>
+            <div class="lib-item-sub">Sort &amp; Search Timing</div>
+          </div>
+        </button>
+      `;
+    }
+
     list.innerHTML = html;
   }
 
