@@ -65,7 +65,6 @@ private:
     std::string serializeSongsArray(const dsa::DynamicArray<core::Song>& songs) const;
     std::string serializePlaylist(const core::Playlist& pl) const;
     std::string serializeFullState() const;
-    std::string serializeDsaInspect() const;
 
     // Helpers
     static std::string urlDecode(const std::string& value);

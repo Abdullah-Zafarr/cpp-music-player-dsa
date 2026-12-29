@@ -5,13 +5,13 @@ SoundSpace is a Spotify-inspired music library and playback system built on a ma
 ## Screenshots
 
 ### Home
-![SoundSpace Home](docs/screenshots/home.png)
+![SoundSpace Home](docs/screenshots/home.webp)
 
 ### Playlist and Queue
-![SoundSpace Playlist and Queue](docs/screenshots/playlist.png)
+![SoundSpace Playlist and Queue](docs/screenshots/playlist.webp)
 
 ### Algorithm Benchmarks
-![SoundSpace Algorithm Benchmarks](docs/screenshots/benchmarks.png)
+![SoundSpace Algorithm Benchmarks](docs/screenshots/benchmarks.webp)
 
 ## Tech Stack
 

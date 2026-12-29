@@ -7,10 +7,10 @@
 
   const state = {
     data: null,
-    view: 'home',            // home | library | liked | playlist | search | dsa | benchmarks
+    view: 'home',            // home | library | liked | playlist | search | benchmarks
     activePlaylistViewId: null,
     homeFilter: 'all',       // all | music | playlists | audio
-    sidebarFilter: 'all',    // all | playlists | dsa
+    sidebarFilter: 'all',    // all | playlists
     rightTab: 'now-playing', // now-playing | queue | history
     rightOpen: true,
 
@@ -36,8 +36,7 @@
     searchDropdownActiveIdx: -1,
     recentSearches: [],
 
-    // DSA & Benchmarks cache
-    dsaInspect: null,
+    // Benchmarks cache
     benchData: null,
     benchRunning: false,
 
@@ -542,9 +541,6 @@
     if (preserveSort) {
       runSort(true);
     }
-    if (state.view === 'dsa') {
-      loadDsaInspect();
-    }
   }
 
   function navigateTo(view, playlistId = null, pushHistory = true) {
@@ -560,9 +556,7 @@
     document.getElementById('stage-scroll').scrollTop = 0;
     renderAll();
 
-    if (view === 'dsa') {
-      loadDsaInspect();
-    } else if (view === 'benchmarks' && !state.benchData) {
+    if (view === 'benchmarks' && !state.benchData) {
       runBenchmarks();
     }
   }
@@ -656,23 +650,6 @@
       }
     }
 
-    if (state.sidebarFilter === 'all' || state.sidebarFilter === 'dsa') {
-      if (state.sidebarFilter === 'all') {
-        html += `<div class="sidebar-section-divider"></div>`;
-      }
-      html += `
-        <button class="lib-item ${state.view === 'dsa' ? 'active' : ''}" data-nav="dsa">
-          <div class="lib-art lib-art-dsa">
-            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.25 5.4v2.35H3.75v2.85h1.5V9.25h5.5v1.35h1.5V7.75h-3.5V5.4h-1.5z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">DSA Inspector</div>
-            <div class="lib-item-sub">6 Live C++ Structures</div>
-          </div>
-        </button>
-      `;
-    }
-
     list.innerHTML = html;
   }
 
@@ -705,10 +682,6 @@
       case 'search':
         setStageGradient('#1d4ed8');
         container.innerHTML = buildSearchView();
-        break;
-      case 'dsa':
-        setStageGradient('#3b82f6');
-        container.innerHTML = buildDsaView();
         break;
       case 'benchmarks':
         setStageGradient('#ff7a18');
@@ -920,7 +893,6 @@
           ${PLAY_SVG}
         </button>
         <button class="btn-spotify-green" id="btn-open-add-song">+ Add Song / Audio</button>
-        <button class="btn-secondary" data-nav="dsa">Inspect BST &amp; DSA</button>
         <button class="btn-secondary" data-nav="benchmarks">Compare Sort Speeds</button>
       </div>
 
@@ -1725,288 +1697,6 @@
       </div>
       ${buildDsaDrawerHtml()}
       ${contentHtml}
-    `;
-  }
-
-  // ==================== DSA INSPECTOR VIEW ====================
-  async function loadDsaInspect() {
-    try {
-      state.dsaInspect = await api('/api/dsa/inspect');
-      if (state.view === 'dsa') {
-        document.getElementById('main-view-content').innerHTML = buildDsaView();
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  function renderHeapSvg(heapArr) {
-    if (!heapArr || heapArr.length === 0) {
-      return `<div style="padding:18px;text-align:center;color:var(--text-secondary);">Priority Heap is empty. Click &#9733; on any track to push into Max-Heap!</div>`;
-    }
-    const maxDraw = Math.min(heapArr.length, 15);
-    const width = 520;
-    const levelH = 66;
-    const levels = Math.floor(Math.log2(maxDraw)) + 1;
-    const height = Math.max(90, levels * levelH + 26);
-
-    const coords = [];
-    for (let i = 0; i < maxDraw; i++) {
-      const depth = Math.floor(Math.log2(i + 1));
-      const levelStart = (1 << depth) - 1;
-      const posInLevel = i - levelStart;
-      const countInLevel = 1 << depth;
-      const x = ((posInLevel + 0.5) / countInLevel) * width;
-      const y = depth * levelH + 34;
-      coords.push({ x, y });
-    }
-
-    let edges = '';
-    for (let i = 1; i < maxDraw; i++) {
-      const p = Math.floor((i - 1) / 2);
-      edges += `<line x1="${coords[p].x}" y1="${coords[p].y}" x2="${coords[i].x}" y2="${coords[i].y}" stroke="rgba(255,255,255,0.22)" stroke-width="2" />`;
-    }
-
-    let nodes = '';
-    for (let i = 0; i < maxDraw; i++) {
-      const item = heapArr[i];
-      const { x, y } = coords[i];
-      const shortT = item.title.length > 11 ? item.title.slice(0, 10) + '…' : item.title;
-      nodes += `
-        <g>
-          <circle cx="${x}" cy="${y}" r="22" fill="${i === 0 ? '#ff7a18' : '#141720'}" stroke="${i === 0 ? '#f3f4f6' : 'rgba(235,240,250,0.18)'}" stroke-width="1.5" />
-          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="${i === 0 ? '#090a0f' : '#f3f4f6'}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">P${item.priority}</text>
-          <text x="${x}" y="${y + 11}" text-anchor="middle" fill="${i === 0 ? '#090a0f' : '#9ca3af'}" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="500">[${i}]</text>
-          <text x="${x}" y="${y + 36}" text-anchor="middle" fill="#9ca3af" font-size="10">${esc(shortT)}</text>
-        </g>
-      `;
-    }
-
-    return `<svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:240px;">${edges}${nodes}</svg>`;
-  }
-
-  function renderBstSvg(bst) {
-    if (!bst || !bst.nodes || bst.nodes.length === 0) {
-      return `<div style="padding:20px;text-align:center;color:var(--text-secondary);">BST is empty</div>`;
-    }
-    const map = new Map();
-    bst.nodes.forEach(n => map.set(n.songId, n));
-
-    // Compute in-order x positions for clean non-overlapping BST tree rendering
-    const positions = new Map();
-    let orderIdx = 0;
-    let maxDepth = 0;
-    function layout(id, depth) {
-      if (id === -1 || !map.has(id)) return;
-      const node = map.get(id);
-      if (depth > maxDepth) maxDepth = depth;
-      layout(node.leftSongId, depth + 1);
-      positions.set(id, { col: orderIdx++, depth });
-      layout(node.rightSongId, depth + 1);
-    }
-    layout(bst.rootSongId, 0);
-
-    const colW = 72;
-    const rowH = 60;
-    const width = Math.max(620, orderIdx * colW + 40);
-    const height = Math.max(180, (maxDepth + 1) * rowH + 52);
-
-    let edges = '';
-    let circles = '';
-    positions.forEach((pos, id) => {
-      const node = map.get(id);
-      const x = pos.col * colW + 38;
-      const y = pos.depth * rowH + 34;
-
-      if (node.leftSongId !== -1 && positions.has(node.leftSongId)) {
-        const lp = positions.get(node.leftSongId);
-        edges += `<line x1="${x}" y1="${y}" x2="${lp.col * colW + 38}" y2="${lp.depth * rowH + 34}" stroke="rgba(255,122,24,0.42)" stroke-width="1.5" />`;
-      }
-      if (node.rightSongId !== -1 && positions.has(node.rightSongId)) {
-        const rp = positions.get(node.rightSongId);
-        edges += `<line x1="${x}" y1="${y}" x2="${rp.col * colW + 38}" y2="${rp.depth * rowH + 34}" stroke="rgba(148,163,184,0.35)" stroke-width="1.5" />`;
-      }
-
-      const label = node.title.length > 10 ? node.title.slice(0, 9) + '…' : node.title;
-      const isRoot = id === bst.rootSongId;
-      circles += `
-        <g>
-          <rect x="${x - 32}" y="${y - 16}" width="64" height="32" rx="6" fill="${isRoot ? '#ff7a18' : '#141720'}" stroke="${isRoot ? '#f3f4f6' : 'rgba(235,240,250,0.14)'}" stroke-width="1.2" />
-          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="${isRoot ? '#090a0f' : '#f3f4f6'}" font-size="9.5" font-weight="600">${esc(label)}</text>
-          <text x="${x}" y="${y + 10}" text-anchor="middle" fill="${isRoot ? '#090a0f' : '#6b7280'}" font-family="JetBrains Mono, monospace" font-size="8">#${node.songId}</text>
-        </g>
-      `;
-    });
-
-    return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${edges}${circles}</svg>`;
-  }
-
-  function buildDsaView() {
-    const d = state.dsaInspect;
-    if (!d) {
-      return `<div style="padding:40px;text-align:center;color:var(--text-secondary);">Loading C++ data structures...</div>`;
-    }
-
-    const totalNodes = d.doublyLinkedList.size + d.circularLinkedList.nodes.length + d.priorityQueueHeap.size + d.queue.size + d.historyStack.size + d.undoStack.size + d.binarySearchTree.size;
-
-    return `
-      <div class="dsa-header">
-        <div>
-          <h1 class="dsa-page-title">C++ Data Structures</h1>
-          <p class="dsa-page-sub">Live memory snapshot of the 6 manual structures backing playback, queues, and search</p>
-        </div>
-        <button class="dsa-refresh-btn" id="btn-refresh-dsa">Refresh state</button>
-      </div>
-
-      <div class="dsa-stats-row">
-        <div class="dsa-stat">
-          <span class="dsa-stat-label">Active nodes</span>
-          <span class="dsa-stat-val">${totalNodes}</span>
-        </div>
-        <div class="dsa-stat">
-          <span class="dsa-stat-label">Playlist length</span>
-          <span class="dsa-stat-val">${d.doublyLinkedList.size}</span>
-        </div>
-        <div class="dsa-stat">
-          <span class="dsa-stat-label">Priority / FIFO</span>
-          <span class="dsa-stat-val">${d.priorityQueueHeap.size} / ${d.queue.size}</span>
-        </div>
-        <div class="dsa-stat">
-          <span class="dsa-stat-label">BST height</span>
-          <span class="dsa-stat-val">${d.binarySearchTree.height}</span>
-        </div>
-      </div>
-
-      <div class="dsa-grid">
-        <section class="dsa-card full-span">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Doubly Linked List</h2>
-              <span class="dsa-card-sub">${esc(d.doublyLinkedList.playlistName)}</span>
-            </div>
-            <span class="dsa-meta-text">${d.doublyLinkedList.size} nodes · prev &harr; next</span>
-          </header>
-          <div class="node-chain">
-            <span class="dsa-sentinel">NULL</span>
-            ${d.doublyLinkedList.nodes.map(n => `
-              <span class="node-arrow">&harr;</span>
-              <div class="node-box">
-                <div class="node-box-idx">[${n.index}] #${n.songId}</div>
-                <div class="node-box-val">${esc(n.title)}</div>
-              </div>
-            `).join('')}
-            <span class="node-arrow">&harr;</span>
-            <span class="dsa-sentinel">NULL</span>
-          </div>
-        </section>
-
-        <section class="dsa-card full-span">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Circular Linked List</h2>
-              <span class="dsa-card-sub">Playback ring</span>
-            </div>
-            <span class="dsa-meta-text">repeat: ${esc(d.circularLinkedList.repeatMode)} · tail&rarr;next == head: ${d.circularLinkedList.tailLinksToHead ? 'true' : 'false'}</span>
-          </header>
-          <div class="node-chain">
-            ${d.circularLinkedList.nodes.slice(0, 12).map(n => `
-              <div class="node-box ${n.index === d.circularLinkedList.cursorIndex ? 'active-cursor' : ''}">
-                <div class="node-box-idx">${n.index === d.circularLinkedList.cursorIndex ? 'cursor ' : ''}[${n.index}]</div>
-                <div class="node-box-val">${esc(n.title)}</div>
-              </div>
-              <span class="node-arrow">&rarr;</span>
-            `).join('')}
-            ${d.circularLinkedList.nodes.length > 12 ? `<span class="dsa-sentinel">+${d.circularLinkedList.nodes.length - 12} more</span><span class="node-arrow">&rarr;</span>` : ''}
-            <span class="dsa-loop-marker">&#8634; head [0]</span>
-          </div>
-        </section>
-
-        <section class="dsa-card dsa-card-wide">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Priority Queue</h2>
-              <span class="dsa-card-sub">Binary max-heap</span>
-            </div>
-            <span class="dsa-meta-text">${d.priorityQueueHeap.size} items · O(log n)</span>
-          </header>
-          <div class="svg-tree-wrap">${renderHeapSvg(d.priorityQueueHeap.heapArray)}</div>
-        </section>
-
-        <section class="dsa-card">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Upcoming Queue</h2>
-              <span class="dsa-card-sub">Singly-linked FIFO</span>
-            </div>
-            <span class="dsa-meta-text">${d.queue.size} items · front &rarr; rear</span>
-          </header>
-          ${d.queue.nodes.length === 0
-            ? `<div class="dsa-empty">Queue is empty. Use +Q on any track to enqueue.</div>`
-            : `<div class="node-chain">
-                 <span class="dsa-loop-marker">front</span>
-                 ${d.queue.nodes.map(n => `
-                   <span class="node-arrow">&rarr;</span>
-                   <div class="node-box"><div class="node-box-idx">[${n.index}]</div><div class="node-box-val">${esc(n.title)}</div></div>
-                 `).join('')}
-                 <span class="node-arrow">&rarr;</span>
-                 <span class="dsa-sentinel">rear</span>
-               </div>`
-          }
-        </section>
-
-        <section class="dsa-card">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Playback History</h2>
-              <span class="dsa-card-sub">LIFO stack</span>
-            </div>
-            <span class="dsa-meta-text">${d.historyStack.size} frames</span>
-          </header>
-          <div class="stack-tower">
-            ${d.historyStack.items.length === 0
-              ? `<div class="dsa-empty">Play or skip tracks to push frames.</div>`
-              : d.historyStack.items.map((it, idx) => `
-                  <div class="stack-slot ${idx === 0 ? 'is-top' : ''}">
-                    <span class="stack-slot-label">${esc(it.title)}</span>
-                    <span class="stack-slot-tag">${idx === 0 ? 'TOP' : `[${idx}]`}</span>
-                  </div>
-                `).join('')
-            }
-          </div>
-        </section>
-
-        <section class="dsa-card">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Edit Undo Stack</h2>
-              <span class="dsa-card-sub">LIFO stack</span>
-            </div>
-            <span class="dsa-meta-text">${d.undoStack.size} actions</span>
-          </header>
-          <div class="stack-tower">
-            ${d.undoStack.items.length === 0
-              ? `<div class="dsa-empty">Edit a playlist or queue to record actions.</div>`
-              : d.undoStack.items.map((it, idx) => `
-                  <div class="stack-slot ${idx === 0 ? 'is-top' : ''}">
-                    <span class="stack-slot-label">${esc(it.label)}</span>
-                    <span class="stack-slot-tag">${idx === 0 ? 'TOP' : esc(it.type)}</span>
-                  </div>
-                `).join('')
-            }
-          </div>
-        </section>
-
-        <section class="dsa-card full-span">
-          <header class="dsa-card-head">
-            <div class="dsa-card-title-group">
-              <h2 class="dsa-card-title">Binary Search Tree</h2>
-              <span class="dsa-card-sub">Normalized title index</span>
-            </div>
-            <span class="dsa-meta-text">${d.binarySearchTree.size} nodes · height ${d.binarySearchTree.height}</span>
-          </header>
-          <div class="svg-tree-wrap">${renderBstSvg(d.binarySearchTree)}</div>
-        </section>
-      </div>
     `;
   }
 
@@ -3146,9 +2836,6 @@
       const res = await apiPost('/api/queue/regular/clear', {});
       applyState(res.state);
       showToast('Cleared FIFO Queue');
-    } else if (target.id === 'btn-refresh-dsa') {
-      loadDsaInspect();
-      showToast('Refreshed live C++ DSA snapshot', true);
     } else if (target.id === 'btn-run-benchmarks') {
       runBenchmarks();
     } else if (target.id === 'btn-export-csv' && state.benchData?.csv) {
@@ -3325,10 +3012,6 @@
     document.getElementById('btn-profile-menu').addEventListener('click', () => {
       document.getElementById('profile-dropdown').classList.toggle('hidden');
     });
-    document.getElementById('menu-open-dsa').addEventListener('click', () => {
-      document.getElementById('profile-dropdown').classList.add('hidden');
-      navigateTo('dsa');
-    });
     document.getElementById('menu-open-bench').addEventListener('click', () => {
       document.getElementById('profile-dropdown').classList.add('hidden');
       navigateTo('benchmarks');
@@ -3390,7 +3073,6 @@
       }
       renderRightPanel();
     });
-    document.getElementById('btn-open-dsa-bar').addEventListener('click', () => navigateTo('dsa'));
     document.getElementById('btn-open-bench-bar').addEventListener('click', () => navigateTo('benchmarks'));
 
     // Player Bar Transport

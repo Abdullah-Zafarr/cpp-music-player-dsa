@@ -181,86 +181,6 @@ function serializeFullState(st) {
   };
 }
 
-function buildDsaInspect(st) {
-  const targetPl = st.playlists.find(p => p.id === st.activePlaylistId) || st.playlists[0] || null;
-  const dllNodes = targetPl
-    ? targetPl.trackIds.map((id, idx) => {
-        const s = st.library.find(x => x.id === id);
-        return {
-          index: idx,
-          songId: id,
-          title: s ? s.title : 'Unknown',
-          hasPrev: idx > 0,
-          hasNext: idx + 1 < targetPl.trackIds.length
-        };
-      })
-    : [];
-
-  const ringIds = targetPl && st.activePlaylistId > 0 ? targetPl.trackIds : st.library.map(s => s.id);
-  const cursorIndex = ringIds.indexOf(st.currentSongId);
-  const bst = buildBst(st.library);
-
-  return {
-    doublyLinkedList: {
-      playlistId: targetPl ? targetPl.id : -1,
-      playlistName: targetPl ? targetPl.name : 'None',
-      size: dllNodes.length,
-      nodes: dllNodes
-    },
-    circularLinkedList: {
-      size: ringIds.length,
-      cursorIndex: cursorIndex >= 0 ? cursorIndex : 0,
-      tailLinksToHead: ringIds.length > 0,
-      repeatMode: st.repeatMode,
-      nodes: ringIds.map((id, idx) => {
-        const s = st.library.find(x => x.id === id);
-        return { index: idx, songId: id, title: s ? s.title : 'Unknown', nextIndex: (idx + 1) % ringIds.length };
-      })
-    },
-    queue: {
-      size: st.regularQueue.length,
-      nodes: st.regularQueue.map((id, idx) => {
-        const s = st.library.find(x => x.id === id);
-        return { index: idx, songId: id, title: s ? s.title : 'Unknown' };
-      })
-    },
-    priorityQueueHeap: {
-      size: st.priorityQueue.length,
-      heapArray: st.priorityQueue.map((item, i) => {
-        const s = st.library.find(x => x.id === item.songId);
-        return {
-          heapIndex: i,
-          parentIndex: i === 0 ? -1 : Math.floor((i - 1) / 2),
-          leftIndex: 2 * i + 1 < st.priorityQueue.length ? 2 * i + 1 : -1,
-          rightIndex: 2 * i + 2 < st.priorityQueue.length ? 2 * i + 2 : -1,
-          songId: item.songId,
-          title: s ? s.title : 'Unknown',
-          priority: item.priority,
-          seq: item.seq
-        };
-      })
-    },
-    historyStack: {
-      size: st.historyStack.length,
-      items: st.historyStack.map(id => {
-        const s = st.library.find(x => x.id === id);
-        return { songId: id, title: s ? s.title : 'Unknown' };
-      })
-    },
-    undoStack: {
-      size: st.undoStack.length,
-      items: st.undoStack.map(u => ({ type: u.type, label: u.label }))
-    },
-    binarySearchTree: {
-      size: st.library.length,
-      height: bst.height,
-      rootSongId: bst.root ? bst.root.songId : -1,
-      nodes: bst.nodes,
-      inOrderTitles: bst.inOrder.map(n => n.title)
-    }
-  };
-}
-
 function mergeSort(arr, cmp, stats) {
   if (arr.length <= 1) return arr;
   const mid = Math.floor(arr.length / 2);
@@ -390,10 +310,6 @@ module.exports = async (req, res) => {
 
   if (method === 'GET' && pathname === '/api/state') {
     return res.status(200).json(serializeFullState(st));
-  }
-
-  if (method === 'GET' && pathname === '/api/dsa/inspect') {
-    return res.status(200).json(buildDsaInspect(st));
   }
 
   if (method === 'GET' && pathname === '/api/online/ytmusic') {
