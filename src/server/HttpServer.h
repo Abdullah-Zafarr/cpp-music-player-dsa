@@ -2,7 +2,10 @@
 #define SOUNDSPACE_HTTP_SERVER_H
 
 #include "../core/SoundSpaceEngine.h"
+#include <ctime>
+#include <mutex>
 #include <string>
+#include <unordered_map>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -20,16 +23,26 @@ struct HttpRequest {
     std::string path;
     std::string query;
     std::string rangeHeader;
+    std::string acceptEncoding;
+    std::string ifNoneMatch;
     std::string contentType;
     std::string body;
 };
 
 class HttpServer {
 private:
+    struct CacheEntry {
+        std::string body;
+        std::time_t storedAt;
+    };
+
     core::SoundSpaceEngine& engine_;
     std::string publicDir_;
     int port_;
     bool running_;
+    std::mutex engineMutex_;
+    std::mutex ytCacheMutex_;
+    std::unordered_map<std::string, CacheEntry> ytCache_;
 
     void handleClient(SOCKET clientSocket);
     bool readRequest(SOCKET clientSocket, HttpRequest& req);
@@ -41,7 +54,8 @@ private:
                       const std::string& extraHeaders = "");
     void sendFileResponse(SOCKET clientSocket,
                           const std::string& filePath,
-                          const std::string& rangeHeader);
+                          const HttpRequest& req,
+                          bool immutableAsset);
 
     // Route handlers
     std::string routeApi(const HttpRequest& req, int& statusCode, std::string& contentType);

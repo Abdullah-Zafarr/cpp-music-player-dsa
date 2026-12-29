@@ -147,7 +147,7 @@
   function coverSvg(color, title, size = '100%', artworkUrl = '') {
     const c = color || '#1db954';
     if (artworkUrl) {
-      return `<img src="${esc(artworkUrl)}" alt="${esc(title)}" class="cover-img" loading="lazy" style="background:linear-gradient(135deg, ${esc(c)}, #111111);" onerror="this.onerror=null;this.style.display='none';" />`;
+      return `<img src="${esc(artworkUrl)}" alt="${esc(title)}" class="cover-img" loading="lazy" decoding="async" style="background:linear-gradient(135deg, ${esc(c)}, #111111);" onerror="this.onerror=null;this.style.display='none';" />`;
     }
     const gradId = `g_${esc(c.replace(/[^a-zA-Z0-9]/g, ''))}_${esc((title || 'ss').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8))}`;
     return `
@@ -205,7 +205,7 @@
     return `
       <div class="mosaic-2x2">
         ${cells.map(cell => cell.artworkUrl
-          ? `<div class="mosaic-cell" style="background:linear-gradient(135deg, ${esc(cell.coverColor || pl.accentColor || '#5038a0')}, #121212);"><img src="${esc(cell.artworkUrl)}" alt="${esc(cell.title)}" class="cover-img" loading="lazy" onerror="this.onerror=null;this.style.display='none';" /></div>`
+          ? `<div class="mosaic-cell" style="background:linear-gradient(135deg, ${esc(cell.coverColor || pl.accentColor || '#5038a0')}, #121212);"><img src="${esc(cell.artworkUrl)}" alt="${esc(cell.title)}" class="cover-img" loading="lazy" decoding="async" onerror="this.onerror=null;this.style.display='none';" /></div>`
           : `<div class="mosaic-cell">${coverSvg(cell.coverColor || pl.accentColor, cell.title, '100%', '')}</div>`
         ).join('')}
       </div>
@@ -342,6 +342,20 @@
     });
   }
 
+  let ytApiRequested = false;
+
+  function ensureYtApiLoaded() {
+    if (ytApiRequested || (window.YT && window.YT.Player)) {
+      if (window.YT && window.YT.Player && !state.ytPlayer) initYtPlayer();
+      return;
+    }
+    ytApiRequested = true;
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    document.head.appendChild(tag);
+  }
+
   window.onYouTubeIframeAPIReady = initYtPlayer;
   if (window.YT && window.YT.Player) {
     initYtPlayer();
@@ -404,6 +418,7 @@
           }
         } else {
           state.ytPending = { videoId, isPlaying: !!pb.isPlaying };
+          if (pb.isPlaying) ensureYtApiLoaded();
         }
       } else if (state.ytReady && state.ytPlayer) {
         try {
@@ -420,6 +435,7 @@
         }
       } else {
         state.ytPending = { videoId, isPlaying: !!pb.isPlaying };
+        if (pb.isPlaying) ensureYtApiLoaded();
       }
       return;
     }
@@ -2461,7 +2477,7 @@
   }
 
   function mapAudiusTrack(item, idx) {
-    const art = item.artwork ? (item.artwork['480x480'] || item.artwork['150x150'] || '') : '';
+    const art = item.artwork ? (item.artwork['150x150'] || item.artwork['480x480'] || '') : '';
     return {
       uid: `audius_${item.id}`,
       source: 'audius',

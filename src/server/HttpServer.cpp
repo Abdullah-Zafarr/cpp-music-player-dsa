@@ -12,6 +12,8 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <sys/stat.h>
+#include <thread>
 
 namespace server {
 
@@ -178,12 +180,14 @@ std::string HttpServer::guessMimeType(const std::string& path) {
     if (endsWith(low, ".js"))   return "application/javascript; charset=utf-8";
     if (endsWith(low, ".json")) return "application/json; charset=utf-8";
     if (endsWith(low, ".svg"))  return "image/svg+xml";
+    if (endsWith(low, ".webp")) return "image/webp";
     if (endsWith(low, ".png"))  return "image/png";
     if (endsWith(low, ".jpg") || endsWith(low, ".jpeg")) return "image/jpeg";
     if (endsWith(low, ".ico"))  return "image/x-icon";
     if (endsWith(low, ".mp3"))  return "audio/mpeg";
     if (endsWith(low, ".wav"))  return "audio/wav";
     if (endsWith(low, ".ogg"))  return "audio/ogg";
+    if (endsWith(low, ".opus")) return "audio/opus";
     if (endsWith(low, ".m4a"))  return "audio/mp4";
     if (endsWith(low, ".flac")) return "audio/flac";
     if (endsWith(low, ".csv"))  return "text/csv; charset=utf-8";
@@ -268,6 +272,10 @@ bool HttpServer::readRequest(SOCKET clientSocket, HttpRequest& req) {
             contentLength = static_cast<size_t>(std::strtoull(hVal.c_str(), nullptr, 10));
         } else if (hName == "range") {
             req.rangeHeader = hVal;
+        } else if (hName == "accept-encoding") {
+            req.acceptEncoding = hVal;
+        } else if (hName == "if-none-match") {
+            req.ifNoneMatch = hVal;
         } else if (hName == "content-type") {
             req.contentType = hVal;
         }
@@ -300,9 +308,11 @@ void HttpServer::sendResponse(SOCKET clientSocket,
         << "Content-Length: " << body.size() << "\r\n"
         << "Access-Control-Allow-Origin: *\r\n"
         << "Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS\r\n"
-        << "Access-Control-Allow-Headers: Content-Type, Range\r\n"
-        << "Cache-Control: no-cache\r\n"
-        << extraHeaders
+        << "Access-Control-Allow-Headers: Content-Type, Range\r\n";
+    if (extraHeaders.find("Cache-Control:") == std::string::npos) {
+        hdr << "Cache-Control: no-store\r\n";
+    }
+    hdr << extraHeaders
         << "Connection: close\r\n\r\n";
 
     std::string headerStr = hdr.str();
@@ -314,20 +324,43 @@ void HttpServer::sendResponse(SOCKET clientSocket,
 
 void HttpServer::sendFileResponse(SOCKET clientSocket,
                                   const std::string& filePath,
-                                  const std::string& rangeHeader) {
-    std::ifstream file(filePath.c_str(), std::ios::binary | std::ios::ate);
-    if (!file.is_open()) {
+                                  const HttpRequest& req,
+                                  bool immutableAsset) {
+    struct stat srcStat;
+    if (stat(filePath.c_str(), &srcStat) != 0) {
         sendResponse(clientSocket, 404, "Not Found", "application/json", "{\"error\":\"File not found\"}");
         return;
     }
 
-    std::streamsize totalSize = file.tellg();
-    if (totalSize < 0) totalSize = 0;
+    std::ostringstream etagStream;
+    etagStream << "W/\"" << static_cast<long long>(srcStat.st_size)
+               << "-" << static_cast<long long>(srcStat.st_mtime) << "\"";
+    std::string etag = etagStream.str();
+    std::string cacheHeader = immutableAsset
+        ? "Cache-Control: public, max-age=31536000, immutable\r\n"
+        : "Cache-Control: public, max-age=60, must-revalidate\r\n";
+
+    if (req.rangeHeader.empty() && !req.ifNoneMatch.empty() && req.ifNoneMatch == etag) {
+        std::ostringstream extra;
+        extra << "ETag: " << etag << "\r\n"
+              << cacheHeader;
+        sendResponse(clientSocket, 304, "Not Modified", guessMimeType(filePath), "", extra.str());
+        return;
+    }
+
     std::string mime = guessMimeType(filePath);
 
     // Handle HTTP Range requests (206 Partial Content) for smooth HTML5 <audio> scrubbing
-    if (!rangeHeader.empty() && startsWith(rangeHeader, "bytes=")) {
-        std::string spec = rangeHeader.substr(6);
+    if (!req.rangeHeader.empty() && startsWith(req.rangeHeader, "bytes=")) {
+        std::ifstream file(filePath.c_str(), std::ios::binary | std::ios::ate);
+        if (!file.is_open()) {
+            sendResponse(clientSocket, 404, "Not Found", "application/json", "{\"error\":\"File not found\"}");
+            return;
+        }
+        std::streamsize totalSize = file.tellg();
+        if (totalSize < 0) totalSize = 0;
+
+        std::string spec = req.rangeHeader.substr(6);
         size_t dash = spec.find('-');
         long long start = 0;
         long long end = totalSize - 1;
@@ -351,17 +384,51 @@ void HttpServer::sendFileResponse(SOCKET clientSocket,
 
         std::ostringstream extra;
         extra << "Accept-Ranges: bytes\r\n"
-              << "Content-Range: bytes " << start << "-" << end << "/" << totalSize << "\r\n";
+              << "Content-Range: bytes " << start << "-" << end << "/" << totalSize << "\r\n"
+              << "ETag: " << etag << "\r\n"
+              << cacheHeader;
         sendResponse(clientSocket, 206, "Partial Content", mime, chunk, extra.str());
         return;
     }
 
+    // Serve fresh pre-compressed .gz sidecar for compressible text assets when client accepts gzip
+    std::string servePath = filePath;
+    bool useGzip = false;
+    std::string lowPath = toLowerStr(filePath);
+    bool compressible = endsWith(lowPath, ".html") || endsWith(lowPath, ".css") ||
+                        endsWith(lowPath, ".js") || endsWith(lowPath, ".svg") ||
+                        endsWith(lowPath, ".json");
+    if (compressible && toLowerStr(req.acceptEncoding).find("gzip") != std::string::npos) {
+        std::string gzPath = filePath + ".gz";
+        struct stat gzStat;
+        if (stat(gzPath.c_str(), &gzStat) == 0 && gzStat.st_mtime >= srcStat.st_mtime) {
+            servePath = gzPath;
+            useGzip = true;
+        }
+    }
+
+    std::ifstream file(servePath.c_str(), std::ios::binary | std::ios::ate);
+    if (!file.is_open()) {
+        sendResponse(clientSocket, 404, "Not Found", "application/json", "{\"error\":\"File not found\"}");
+        return;
+    }
+    std::streamsize totalSize = file.tellg();
+    if (totalSize < 0) totalSize = 0;
     file.seekg(0, std::ios::beg);
     std::string content(static_cast<size_t>(totalSize), '\0');
     if (totalSize > 0) {
         file.read(&content[0], totalSize);
     }
-    sendResponse(clientSocket, 200, "OK", mime, content, "Accept-Ranges: bytes\r\n");
+
+    std::ostringstream extra;
+    extra << "Accept-Ranges: bytes\r\n"
+          << "ETag: " << etag << "\r\n"
+          << cacheHeader;
+    if (useGzip) {
+        extra << "Content-Encoding: gzip\r\n"
+              << "Vary: Accept-Encoding\r\n";
+    }
+    sendResponse(clientSocket, 200, "OK", mime, content, extra.str());
 }
 
 std::string HttpServer::serializeSong(const core::Song& s) const {
@@ -653,6 +720,95 @@ std::string HttpServer::routeApi(const HttpRequest& req, int& statusCode, std::s
     const std::string& path = req.path;
     const std::string& method = req.method;
 
+    // GET /api/online/ytmusic?q=... (unlocked external call with 5-minute TTL cache)
+    if (method == "GET" && path == "/api/online/ytmusic") {
+        std::string q = getQueryParam(req.query, "q", "");
+        if (q.empty()) {
+            return "{\"contents\":null}";
+        }
+        std::string cacheKey = toLowerStr(q);
+        std::time_t now = std::time(nullptr);
+        {
+            std::lock_guard<std::mutex> lock(ytCacheMutex_);
+            auto it = ytCache_.find(cacheKey);
+            if (it != ytCache_.end() && (now - it->second.storedAt) < 300) {
+                contentType = "application/json; charset=utf-8";
+                return it->second.body;
+            }
+        }
+        std::string ytJson;
+        if (!postYouTubeMusicSearch(q, ytJson)) {
+            statusCode = 502;
+            return "{\"error\":\"YouTube Music search unavailable\"}";
+        }
+        {
+            std::lock_guard<std::mutex> lock(ytCacheMutex_);
+            if (ytCache_.size() >= 32) {
+                auto oldest = ytCache_.begin();
+                for (auto it = ytCache_.begin(); it != ytCache_.end(); ++it) {
+                    if (it->second.storedAt < oldest->second.storedAt) oldest = it;
+                }
+                ytCache_.erase(oldest);
+            }
+            ytCache_[cacheKey] = CacheEntry{ ytJson, now };
+        }
+        contentType = "application/json; charset=utf-8";
+        return ytJson;
+    }
+
+    // Benchmarks (stateless, runs without holding engineMutex_)
+    if (method == "GET" && path == "/api/benchmarks") {
+        std::string sizesParam = getQueryParam(req.query, "sizes", "100,500,1000,2500,5000");
+        std::string field = getQueryParam(req.query, "field", "title");
+        std::string format = getQueryParam(req.query, "format", "json");
+
+        dsa::DynamicArray<int> sizes;
+        std::istringstream iss(sizesParam);
+        std::string token;
+        while (std::getline(iss, token, ',')) {
+            int val = std::atoi(token.c_str());
+            if (val > 0) sizes.pushBack(val);
+        }
+        if (sizes.empty()) {
+            sizes.pushBack(100);
+            sizes.pushBack(500);
+            sizes.pushBack(1000);
+            sizes.pushBack(2500);
+        }
+
+        dsa::DynamicArray<core::BenchmarkPoint> pts = core::BenchmarkRunner::runSuite(sizes, field);
+        std::string csv = core::BenchmarkRunner::toCsv(pts);
+
+        if (format == "csv") {
+            contentType = "text/csv; charset=utf-8";
+            return csv;
+        }
+
+        std::ostringstream oss;
+        oss << "{\"field\":" << JsonUtil::str(field) << ",\"points\":[";
+        for (int i = 0; i < pts.size(); ++i) {
+            if (i > 0) oss << ",";
+            const core::BenchmarkPoint& p = pts[i];
+            oss << "{"
+                << "\"n\":" << p.datasetSize << ","
+                << "\"mergeSortUs\":" << JsonUtil::num(p.mergeSortUs, 2) << ","
+                << "\"mergeSortComparisons\":" << p.mergeSortComparisons << ","
+                << "\"insertionSortUs\":" << JsonUtil::num(p.insertionSortUs, 2) << ","
+                << "\"insertionSortComparisons\":" << p.insertionSortComparisons << ","
+                << "\"binarySearchUs\":" << JsonUtil::num(p.binarySearchUs, 3) << ","
+                << "\"binarySearchComparisons\":" << p.binarySearchComparisons << ","
+                << "\"linearSearchUs\":" << JsonUtil::num(p.linearSearchUs, 3) << ","
+                << "\"linearSearchComparisons\":" << p.linearSearchComparisons << ","
+                << "\"bstSearchUs\":" << JsonUtil::num(p.bstSearchUs, 3) << ","
+                << "\"bstSearchComparisons\":" << p.bstSearchComparisons
+                << "}";
+        }
+        oss << "],\"csv\":" << JsonUtil::str(csv) << "}";
+        return oss.str();
+    }
+
+    std::lock_guard<std::mutex> lock(engineMutex_);
+
     // GET /api/state
     if (method == "GET" && path == "/api/state") {
         return serializeFullState();
@@ -661,21 +817,6 @@ std::string HttpServer::routeApi(const HttpRequest& req, int& statusCode, std::s
     // GET /api/dsa/inspect
     if (method == "GET" && path == "/api/dsa/inspect") {
         return serializeDsaInspect();
-    }
-
-    // GET /api/online/ytmusic?q=...
-    if (method == "GET" && path == "/api/online/ytmusic") {
-        std::string q = getQueryParam(req.query, "q", "");
-        if (q.empty()) {
-            return "{\"contents\":null}";
-        }
-        std::string ytJson;
-        if (!postYouTubeMusicSearch(q, ytJson)) {
-            statusCode = 502;
-            return "{\"error\":\"YouTube Music search unavailable\"}";
-        }
-        contentType = "application/json; charset=utf-8";
-        return ytJson;
     }
 
     // POST /api/upload-audio?filename=...
@@ -1017,57 +1158,6 @@ std::string HttpServer::routeApi(const HttpRequest& req, int& statusCode, std::s
         return "{\"ok\":true,\"state\":" + serializeFullState() + "}";
     }
 
-    // Benchmarks
-    if (method == "GET" && path == "/api/benchmarks") {
-        std::string sizesParam = getQueryParam(req.query, "sizes", "100,500,1000,2500,5000");
-        std::string field = getQueryParam(req.query, "field", "title");
-        std::string format = getQueryParam(req.query, "format", "json");
-
-        dsa::DynamicArray<int> sizes;
-        std::istringstream iss(sizesParam);
-        std::string token;
-        while (std::getline(iss, token, ',')) {
-            int val = std::atoi(token.c_str());
-            if (val > 0) sizes.pushBack(val);
-        }
-        if (sizes.empty()) {
-            sizes.pushBack(100);
-            sizes.pushBack(500);
-            sizes.pushBack(1000);
-            sizes.pushBack(2500);
-        }
-
-        dsa::DynamicArray<core::BenchmarkPoint> pts = core::BenchmarkRunner::runSuite(sizes, field);
-        std::string csv = core::BenchmarkRunner::toCsv(pts);
-
-        if (format == "csv") {
-            contentType = "text/csv; charset=utf-8";
-            return csv;
-        }
-
-        std::ostringstream oss;
-        oss << "{\"field\":" << JsonUtil::str(field) << ",\"points\":[";
-        for (int i = 0; i < pts.size(); ++i) {
-            if (i > 0) oss << ",";
-            const core::BenchmarkPoint& p = pts[i];
-            oss << "{"
-                << "\"n\":" << p.datasetSize << ","
-                << "\"mergeSortUs\":" << JsonUtil::num(p.mergeSortUs, 2) << ","
-                << "\"mergeSortComparisons\":" << p.mergeSortComparisons << ","
-                << "\"insertionSortUs\":" << JsonUtil::num(p.insertionSortUs, 2) << ","
-                << "\"insertionSortComparisons\":" << p.insertionSortComparisons << ","
-                << "\"binarySearchUs\":" << JsonUtil::num(p.binarySearchUs, 3) << ","
-                << "\"binarySearchComparisons\":" << p.binarySearchComparisons << ","
-                << "\"linearSearchUs\":" << JsonUtil::num(p.linearSearchUs, 3) << ","
-                << "\"linearSearchComparisons\":" << p.linearSearchComparisons << ","
-                << "\"bstSearchUs\":" << JsonUtil::num(p.bstSearchUs, 3) << ","
-                << "\"bstSearchComparisons\":" << p.bstSearchComparisons
-                << "}";
-        }
-        oss << "],\"csv\":" << JsonUtil::str(csv) << "}";
-        return oss.str();
-    }
-
     // Persistence manual triggers
     if (method == "POST" && path == "/api/persistence/save") {
         bool ok = engine_.saveToDisk();
@@ -1113,7 +1203,7 @@ void HttpServer::handleClient(SOCKET clientSocket) {
     if (startsWith(req.path, "/audio/")) {
         std::string fileName = sanitizeFilename(urlDecode(req.path.substr(7)));
         std::string fullPath = engine_.dataDir() + "/audio/" + fileName;
-        sendFileResponse(clientSocket, fullPath, req.rangeHeader);
+        sendFileResponse(clientSocket, fullPath, req, true);
         closesocket(clientSocket);
         return;
     }
@@ -1129,8 +1219,9 @@ void HttpServer::handleClient(SOCKET clientSocket) {
         return;
     }
 
+    bool immutableAsset = startsWith(relPath, "/covers/");
     std::string fullStatic = publicDir_ + relPath;
-    sendFileResponse(clientSocket, fullStatic, req.rangeHeader);
+    sendFileResponse(clientSocket, fullStatic, req, immutableAsset);
     closesocket(clientSocket);
 }
 
@@ -1190,7 +1281,7 @@ bool HttpServer::start() {
         // Set recv timeout to prevent stalled keep-alive sockets from blocking
         DWORD timeoutMs = 4000;
         setsockopt(clientSock, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeoutMs), sizeof(timeoutMs));
-        handleClient(clientSock);
+        std::thread(&HttpServer::handleClient, this, clientSock).detach();
     }
 
     closesocket(listenSock);

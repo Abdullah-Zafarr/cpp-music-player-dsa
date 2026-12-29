@@ -2,6 +2,7 @@
 #include "Persistence.h"
 #include <cstdlib>
 #include <ctime>
+#include <fstream>
 #include <sstream>
 
 namespace core {
@@ -169,30 +170,41 @@ void SoundSpaceEngine::seedDefaultLibrary() {
     resetAll();
     Persistence::ensureDataDirectories(dataDir_);
 
-    // Generate 3 real local .wav demo tracks so real audio playback works immediately out of the box
+    // Prefer compressed local .mp3 tracks when present; fall back to generating .wav demo tracks
     std::string audioDir = dataDir_ + "/audio/";
-    Persistence::generateSampleWav(audioDir + "midnight_pulse.wav", 261.63, 14);
-    Persistence::generateSampleWav(audioDir + "velvet_horizon.wav", 293.66, 14);
-    Persistence::generateSampleWav(audioDir + "deep_focus_ambient.wav", 220.00, 14);
+    auto resolveDemoAudio = [&](const std::string& stem, double freq) -> std::string {
+        std::string mp3Name = stem + ".mp3";
+        std::ifstream mp3Check((audioDir + mp3Name).c_str(), std::ios::binary);
+        if (mp3Check.is_open()) {
+            return mp3Name;
+        }
+        std::string wavName = stem + ".wav";
+        Persistence::generateSampleWav(audioDir + wavName, freq, 14);
+        return wavName;
+    };
 
-    Song s1  = addSong("Midnight Pulse (Real Audio)", "Lumen & Static", "After Hours Telemetry", "Electronic", 14, "midnight_pulse.wav", "#5038a0", "", "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/7b/b8/d6/7bb8d640-dfdc-1473-3948-4060af9a3819/804297820828.jpg/300x300bb.jpg");
-    Song s2  = addSong("Velvet Horizon (Real Audio)", "Sora Vance", "Nocturne Echoes", "Lo-Fi", 14, "velvet_horizon.wav", "#1e3264", "", "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/81/92/29/81922931-16a5-01ef-4d44-5e6846f77ca7/509.jpg/300x300bb.jpg");
-    Song s3  = addSong("Deep Focus Ambient (Real Audio)", "Kairo Synthesis", "Code & Flow", "Classical", 14, "deep_focus_ambient.wav", "#006450", "", "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/ef/1d/a5/ef1da57b-d7f9-fc43-c605-1ee2370d65bc/055120211263.png/300x300bb.jpg");
-    Song s4  = addSong("Starboy (feat. Daft Punk)", "The Weeknd", "Starboy", "Pop", 230, "", "#e8115b", "yt:3_g2un5M350", "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg");
-    Song s5  = addSong("Midnight City", "M83", "Hurry up, We're Dreaming", "Electronic", 244, "", "#8d67ab", "yt:K8v_DaCcORQ", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/73/c6/ed/73c6edb3-924c-27f0-28f8-1470906d6780/cover.jpg/300x300bb.jpg");
-    Song s6  = addSong("Nightcall", "Kavinsky", "Nightcall", "Electronic", 258, "", "#dc148c", "yt:LfgNorryffc", "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/c1/2d/fe/c12dfe8f-cdf6-e179-d69a-8ec35f760266/00602537248681.rgb.jpg/300x300bb.jpg");
-    Song s7  = addSong("Snowfall", "Oneheart & reidenshi", "Snowfall - Single", "Lo-Fi", 124, "", "#477d95", "yt:OtLcqr3RQJY", "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c3/3d/f1/c33df11e-1244-3f80-672c-9b7f88010f17/1963620475841_cover.jpg/300x300bb.jpg");
-    Song s8  = addSong("Do I Wanna Know?", "Arctic Monkeys", "AM", "Rock", 272, "", "#d84000", "yt:pqrUQrAcfo4", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/69/9c/b5/699cb5d6-115c-ff73-9d26-e57ea4350d72/887828031795.png/300x300bb.jpg");
-    Song s9  = addSong("HUMBLE.", "Kendrick Lamar", "DAMN.", "Hip-Hop", 177, "", "#ba5d07", "yt:H4RELGc9su8", "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/ab/16/ef/ab16efe9-e7f1-66ec-021c-5592a23f0f9e/17UMGIM88793.rgb.jpg/300x300bb.jpg");
-    Song s10 = addSong("Take Five", "Dave Brubeck", "Dave Brubeck's Greatest Hits", "Jazz", 324, "", "#0d73ec", "yt:ryA6eHZNnXY", "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/c3/32/c0/c332c05b-d589-c64f-7ba4-c3633fe75e3f/mzi.uusqmfyq.jpg/300x300bb.jpg");
-    Song s11 = addSong("Apocalypse", "Cigarettes After Sex", "Cigarettes After Sex", "Indie", 290, "", "#27856a", "yt:DdI598gKkKw", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/300x300bb.jpg");
-    Song s12 = addSong("Experience", "Ludovico Einaudi", "In a Time Lapse", "Classical", 315, "", "#6b4c9a", "yt:2MHsDNV9lgY", "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/13/fd/7b/13fd7bfd-125a-4493-dc85-96aef9c25562/12UMGIM65023.rgb.jpg/300x300bb.jpg");
-    Song s13 = addSong("Instant Crush", "Daft Punk & Julian Casablancas", "Random Access Memories", "Electronic", 338, "", "#1db954", "yt:khnokW3Mw24", "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e8/43/5f/e8435ffa-b6b9-b171-40ab-4ff3959ab661/886443919266.jpg/300x300bb.jpg");
-    Song s14 = addSong("Sweater Weather", "The Neighbourhood", "I Love You.", "Indie", 240, "", "#b02897", "yt:cULQhvuq1Zc", "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/28/71/00/287100fb-5c31-0195-5343-e6b3625886d0/886443969834.jpg/300x300bb.jpg");
-    Song s15 = addSong("SICKO MODE", "Travis Scott", "ASTROWORLD", "Hip-Hop", 313, "", "#e13300", "yt:NQbkGDoD7B0", "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e7/49/8f/e7498f65-df8f-bead-d6e3-2a8d4d642a79/886447235317.jpg/300x300bb.jpg");
-    Song s16 = addSong("Bohemian Rhapsody", "Queen", "A Night At The Opera", "Rock", 354, "", "#9e1c34", "yt:BSTsnWoslP4", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8b/0a/ea/8b0aea60-6f4a-195b-5958-cdf459c2333b/602527644271.jpg/300x300bb.jpg");
-    Song s17 = addSong("Cornfield Chase", "Hans Zimmer", "Interstellar (Original Motion Picture Soundtrack)", "Classical", 127, "", "#2d46b9", "yt:7GlsxNI4LVI", "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f4/5b/73/f45b735a-8d7a-9713-b217-0f8e1593c28b/794043201943.jpg/300x300bb.jpg");
-    Song s18 = addSong("So What", "Miles Davis", "Kind of Blue", "Jazz", 548, "", "#148a08", "yt:9rD3zdscDRQ", "https://is1-ssl.mzstatic.com/image/thumb/Music/7f/9f/d6/mzi.vtnaewef.jpg/300x300bb.jpg");
+    std::string a1 = resolveDemoAudio("midnight_pulse", 261.63);
+    std::string a2 = resolveDemoAudio("velvet_horizon", 293.66);
+    std::string a3 = resolveDemoAudio("deep_focus_ambient", 220.00);
+
+    Song s1  = addSong("Midnight Pulse (Real Audio)", "Lumen & Static", "After Hours Telemetry", "Electronic", 14, a1, "#5038a0", "", "/covers/song_1.webp");
+    Song s2  = addSong("Velvet Horizon (Real Audio)", "Sora Vance", "Nocturne Echoes", "Lo-Fi", 14, a2, "#1e3264", "", "/covers/song_2.webp");
+    Song s3  = addSong("Deep Focus Ambient (Real Audio)", "Kairo Synthesis", "Code & Flow", "Classical", 14, a3, "#006450", "", "/covers/song_3.webp");
+    Song s4  = addSong("Starboy (feat. Daft Punk)", "The Weeknd", "Starboy", "Pop", 230, "", "#e8115b", "yt:3_g2un5M350", "/covers/song_4.webp");
+    Song s5  = addSong("Midnight City", "M83", "Hurry up, We're Dreaming", "Electronic", 244, "", "#8d67ab", "yt:K8v_DaCcORQ", "/covers/song_5.webp");
+    Song s6  = addSong("Nightcall", "Kavinsky", "Nightcall", "Electronic", 258, "", "#dc148c", "yt:LfgNorryffc", "/covers/song_6.webp");
+    Song s7  = addSong("Snowfall", "Oneheart & reidenshi", "Snowfall - Single", "Lo-Fi", 124, "", "#477d95", "yt:OtLcqr3RQJY", "/covers/song_7.webp");
+    Song s8  = addSong("Do I Wanna Know?", "Arctic Monkeys", "AM", "Rock", 272, "", "#d84000", "yt:pqrUQrAcfo4", "/covers/song_8.webp");
+    Song s9  = addSong("HUMBLE.", "Kendrick Lamar", "DAMN.", "Hip-Hop", 177, "", "#ba5d07", "yt:H4RELGc9su8", "/covers/song_9.webp");
+    Song s10 = addSong("Take Five", "Dave Brubeck", "Dave Brubeck's Greatest Hits", "Jazz", 324, "", "#0d73ec", "yt:ryA6eHZNnXY", "/covers/song_10.webp");
+    Song s11 = addSong("Apocalypse", "Cigarettes After Sex", "Cigarettes After Sex", "Indie", 290, "", "#27856a", "yt:DdI598gKkKw", "/covers/song_11.webp");
+    Song s12 = addSong("Experience", "Ludovico Einaudi", "In a Time Lapse", "Classical", 315, "", "#6b4c9a", "yt:2MHsDNV9lgY", "/covers/song_12.webp");
+    Song s13 = addSong("Instant Crush", "Daft Punk & Julian Casablancas", "Random Access Memories", "Electronic", 338, "", "#1db954", "yt:khnokW3Mw24", "/covers/song_13.webp");
+    Song s14 = addSong("Sweater Weather", "The Neighbourhood", "I Love You.", "Indie", 240, "", "#b02897", "yt:cULQhvuq1Zc", "/covers/song_14.webp");
+    Song s15 = addSong("SICKO MODE", "Travis Scott", "ASTROWORLD", "Hip-Hop", 313, "", "#e13300", "yt:NQbkGDoD7B0", "/covers/song_15.webp");
+    Song s16 = addSong("Bohemian Rhapsody", "Queen", "A Night At The Opera", "Rock", 354, "", "#9e1c34", "yt:BSTsnWoslP4", "/covers/song_16.webp");
+    Song s17 = addSong("Cornfield Chase", "Hans Zimmer", "Interstellar (Original Motion Picture Soundtrack)", "Classical", 127, "", "#2d46b9", "yt:7GlsxNI4LVI", "/covers/song_17.webp");
+    Song s18 = addSong("So What", "Miles Davis", "Kind of Blue", "Jazz", 548, "", "#148a08", "yt:9rD3zdscDRQ", "/covers/song_18.webp");
 
     // Mark a few liked tracks
     toggleLikeSong(s1.id);

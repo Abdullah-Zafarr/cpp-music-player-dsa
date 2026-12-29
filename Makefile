@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++14 -O2 -Wall -Wextra
+CXXFLAGS = -std=c++14 -O2 -pthread -Wall -Wextra
 LDFLAGS = -lws2_32 -lwinhttp
 
 CORE_SRCS = src/core/SoundSpaceEngine.cpp src/core/Persistence.cpp src/core/Benchmark.cpp
