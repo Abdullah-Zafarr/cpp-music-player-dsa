@@ -56,7 +56,11 @@
     ytTimer: null,
     isSeeking: false,
     volume: 0.8,
-    muted: false
+    muted: false,
+    queueMutationChain: Promise.resolve(),
+    queueActionInFlight: false,
+    advancingTrack: false,
+    lastSyncedPlaying: null
   };
 
   const audioEl = document.getElementById('audio-element');
@@ -128,6 +132,12 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(bodyObj)
     });
+  }
+
+  function runSerializedMutation(fn) {
+    const next = state.queueMutationChain.then(fn, fn);
+    state.queueMutationChain = next.catch(() => {});
+    return next;
   }
 
   function sourceLabel(src) {
@@ -384,11 +394,13 @@
       state.loadedSongId = null;
       state.loadedAudioUrl = '';
       state.simElapsed = 0;
+      state.lastSyncedPlaying = null;
       updateProgressUI(0, 0);
       return;
     }
 
     const trackChanged = state.loadedSongId !== song.id || state.loadedAudioUrl !== (song.audioUrl || '');
+    const wantPlaying = Boolean(pb.isPlaying);
 
     // 1. YouTube Music full-length stream (yt:<videoId>)
     if (song.hasAudio && isYtUrl(song.audioUrl)) {
@@ -401,13 +413,14 @@
         state.loadedSongId = song.id;
         state.loadedAudioUrl = song.audioUrl;
         state.simElapsed = 0;
+        state.lastSyncedPlaying = wantPlaying;
         stopYtTimer();
         updateProgressUI(0, song.durationSec);
 
         if (state.ytReady && state.ytPlayer) {
           try {
             state.ytPlayer.setVolume(vol);
-            if (pb.isPlaying) {
+            if (wantPlaying) {
               state.ytPlayer.loadVideoById(videoId, 0);
               startYtTimer();
             } else {
@@ -417,25 +430,29 @@
             console.warn('YouTube load error:', err);
           }
         } else {
-          state.ytPending = { videoId, isPlaying: !!pb.isPlaying };
-          if (pb.isPlaying) ensureYtApiLoaded();
+          state.ytPending = { videoId, isPlaying: wantPlaying };
+          if (wantPlaying) ensureYtApiLoaded();
         }
       } else if (state.ytReady && state.ytPlayer) {
-        try {
-          state.ytPlayer.setVolume(vol);
-          if (pb.isPlaying) {
-            state.ytPlayer.playVideo();
-            startYtTimer();
-          } else {
-            state.ytPlayer.pauseVideo();
-            stopYtTimer();
+        if (wantPlaying !== state.lastSyncedPlaying) {
+          state.lastSyncedPlaying = wantPlaying;
+          try {
+            state.ytPlayer.setVolume(vol);
+            if (wantPlaying) {
+              state.ytPlayer.playVideo();
+              startYtTimer();
+            } else {
+              state.ytPlayer.pauseVideo();
+              stopYtTimer();
+            }
+          } catch (err) {
+            console.warn('YouTube state error:', err);
           }
-        } catch (err) {
-          console.warn('YouTube state error:', err);
         }
       } else {
-        state.ytPending = { videoId, isPlaying: !!pb.isPlaying };
-        if (pb.isPlaying) ensureYtApiLoaded();
+        state.lastSyncedPlaying = wantPlaying;
+        state.ytPending = { videoId, isPlaying: wantPlaying };
+        if (wantPlaying) ensureYtApiLoaded();
       }
       return;
     }
@@ -447,6 +464,7 @@
       state.loadedSongId = song.id;
       state.loadedAudioUrl = song.audioUrl || '';
       state.simElapsed = 0;
+      state.lastSyncedPlaying = null;
       stopSimTimer();
 
       if (song.hasAudio && song.audioUrl) {
@@ -465,20 +483,24 @@
     if (song.hasAudio && song.audioUrl) {
       stopSimTimer();
       audioEl.volume = state.muted ? 0 : state.volume;
-      if (pb.isPlaying) {
-        const playPromise = audioEl.play();
-        if (playPromise && playPromise.catch) {
-          playPromise.catch(() => {
-            // Autoplay browser gesture policy fallback
-          });
+      if (trackChanged || wantPlaying !== state.lastSyncedPlaying) {
+        state.lastSyncedPlaying = wantPlaying;
+        if (wantPlaying) {
+          const playPromise = audioEl.play();
+          if (playPromise && playPromise.catch) {
+            playPromise.catch(() => {
+              // Autoplay browser gesture policy fallback
+            });
+          }
+        } else {
+          audioEl.pause();
         }
-      } else {
-        audioEl.pause();
       }
     } else {
       // 3. Simulated playback timer for metadata-only tracks
       audioEl.pause();
-      if (pb.isPlaying) {
+      state.lastSyncedPlaying = wantPlaying;
+      if (wantPlaying) {
         if (!state.simTimer) {
           state.simTimer = setInterval(() => {
             const curSong = state.data?.playback?.currentSong;
@@ -489,6 +511,7 @@
             state.simElapsed += 0.25;
             updateProgressUI(state.simElapsed, curSong.durationSec);
             if (state.simElapsed >= curSong.durationSec) {
+              stopSimTimer();
               state.simElapsed = 0;
               handleTrackEnded();
             }
@@ -501,15 +524,24 @@
   }
 
   async function handleTrackEnded() {
+    if (state.advancingTrack) return;
+    state.advancingTrack = true;
+    const seq = ++state.playbackSeq;
     try {
-      const res = await apiPost('/api/playback/next', { autoEnded: true });
-      if (res.state) {
-        // Force reset even if repeat-one replays same song
-        state.loadedSongId = null;
-        applyState(res.state);
-      }
+      await runSerializedMutation(async () => {
+        const res = await apiPost('/api/playback/next', { autoEnded: true });
+        if (seq !== state.playbackSeq) return;
+        if (res.state) {
+          // Force reset even if repeat-one replays same song
+          state.loadedSongId = null;
+          state.lastSyncedPlaying = null;
+          applyState(res.state);
+        }
+      });
     } catch (err) {
       console.error(err);
+    } finally {
+      state.advancingTrack = false;
     }
   }
 
@@ -654,48 +686,28 @@
 
   function renderSidebar() {
     const list = document.getElementById('sidebar-list');
-    const lib = state.data.library || [];
     const playlists = state.data.playlists || [];
-    const likedCount = lib.filter(s => s.liked).length;
     const activePlPlaying = state.data.playback?.activePlaylistId;
 
     let html = '';
 
     if (state.sidebarFilter === 'all' || state.sidebarFilter === 'playlists') {
-      html += `
-        <button class="lib-item ${state.view === 'liked' ? 'active' : ''}" data-nav="liked">
-          <div class="lib-art lib-art-liked">
-            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M15.724 4.22A4.313 4.313 0 0 0 12.192.814a4.269 4.269 0 0 0-3.622 1.13.837.837 0 0 1-1.14 0 4.272 4.272 0 0 0-6.21 5.855l5.916 7.05a1.128 1.128 0 0 0 1.727 0l5.916-7.05a4.228 4.228 0 0 0 .945-3.577z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">Liked Songs</div>
-            <div class="lib-item-sub"><span class="pin-icon">&#9733;</span> Playlist &bull; ${likedCount} songs</div>
-          </div>
-        </button>
-
-        <button class="lib-item ${state.view === 'library' ? 'active' : ''}" data-nav="library">
-          <div class="lib-art lib-art-all">
-            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">All Music Library</div>
-            <div class="lib-item-sub">BST Indexed &bull; ${lib.length} songs</div>
-          </div>
-        </button>
-      `;
-
-      for (const pl of playlists) {
-        const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
-        const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
-        html += `
-          <button class="lib-item ${isActive ? 'active' : ''} ${isPlayingPl ? 'playing' : ''}" data-nav="playlist" data-pl-id="${pl.id}">
-            <div class="lib-art">${playlistMosaicHtml(pl)}</div>
-            <div class="lib-item-text">
-              <div class="lib-item-title">${esc(pl.name)}</div>
-              <div class="lib-item-sub">Playlist &bull; ${pl.trackCount} songs</div>
-            </div>
-          </button>
-        `;
+      if (playlists.length === 0) {
+        html += `<div style="padding:14px 10px;font-size:12.5px;color:var(--text-secondary);">No playlists yet. Click Create to make one.</div>`;
+      } else {
+        for (const pl of playlists) {
+          const isActive = state.view === 'playlist' && state.activePlaylistViewId === pl.id;
+          const isPlayingPl = activePlPlaying === pl.id && state.data.playback?.isPlaying;
+          html += `
+            <button class="lib-item ${isActive ? 'active' : ''} ${isPlayingPl ? 'playing' : ''}" data-nav="playlist" data-pl-id="${pl.id}">
+              <div class="lib-art">${playlistMosaicHtml(pl)}</div>
+              <div class="lib-item-text">
+                <div class="lib-item-title">${esc(pl.name)}</div>
+                <div class="lib-item-sub">Playlist &bull; ${pl.trackCount} songs</div>
+              </div>
+            </button>
+          `;
+        }
       }
     }
 
@@ -832,27 +844,13 @@
     const hr = new Date().getHours();
     const greeting = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
 
-    // Quick-access 6-card grid just like Spotify Home
-    const quickItems = [
-      {
-        title: 'Liked Songs',
-        art: `<div class="lib-art-liked" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 16 16" width="22" height="22"><path fill="#fff" d="M15.724 4.22A4.313 4.313 0 0 0 12.192.814a4.269 4.269 0 0 0-3.622 1.13.837.837 0 0 1-1.14 0 4.272 4.272 0 0 0-6.21 5.855l5.916 7.05a1.128 1.128 0 0 0 1.727 0l5.916-7.05a4.228 4.228 0 0 0 .945-3.577z"/></svg></div>`,
-        nav: 'liked',
-        playAction: () => lib.find(s => s.liked)?.id
-      },
-      {
-        title: 'All Music Library',
-        art: `<div class="lib-art-all" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></div>`,
-        nav: 'library',
-        playAction: () => lib[0]?.id
-      },
-      ...playlists.slice(0, 4).map(pl => ({
-        title: pl.name,
-        art: playlistMosaicHtml(pl),
-        nav: 'playlist',
-        plId: pl.id
-      }))
-    ];
+    // Quick-access 6-card grid showing only manually created playlists
+    const quickItems = playlists.slice(0, 6).map(pl => ({
+      title: pl.name,
+      art: playlistMosaicHtml(pl),
+      nav: 'playlist',
+      plId: pl.id
+    }));
 
     const filteredSongs = state.homeFilter === 'audio' ? lib.filter(s => s.hasAudio) : lib;
 
@@ -866,17 +864,19 @@
 
       <h1 class="greeting-title">${greeting}</h1>
 
-      <div class="quick-grid">
-        ${quickItems.map(item => `
-          <div class="quick-card" data-nav="${item.nav}" ${item.plId ? `data-pl-id="${item.plId}"` : ''}>
-            <div class="quick-card-art">${item.art}</div>
-            <div class="quick-card-title">${esc(item.title)}</div>
-            <button class="quick-play-fab" data-action="${item.plId ? 'play-playlist' : 'play-track'}" ${item.plId ? `data-pl-id="${item.plId}"` : `data-song-id="${item.playAction ? (item.playAction() || '') : ''}"`} title="Play">
-              ${PLAY_SVG}
-            </button>
-          </div>
-        `).join('')}
-      </div>
+      ${quickItems.length > 0 ? `
+        <div class="quick-grid">
+          ${quickItems.map(item => `
+            <div class="quick-card" data-nav="${item.nav}" ${item.plId ? `data-pl-id="${item.plId}"` : ''}>
+              <div class="quick-card-art">${item.art}</div>
+              <div class="quick-card-title">${esc(item.title)}</div>
+              <button class="quick-play-fab" data-action="play-playlist" data-pl-id="${item.plId}" title="Play">
+                ${PLAY_SVG}
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
 
       ${(state.homeFilter === 'all' || state.homeFilter === 'playlists') ? `
         <div class="section-header">
@@ -2039,7 +2039,7 @@
                 <div class="queue-item-sub">${esc(nextVia)}</div>
               </div>
             </div>
-          ` : `<div style="font-size:12.5px;color:var(--text-secondary);">Queue empty — next track follows ${pb.repeatMode === 'all' ? 'Circular LL Repeat-All' : 'current playlist'}.</div>`}
+          ` : `<div style="font-size:12.5px;color:var(--text-secondary);">Queue empty — add songs manually with +Q or &#9733;.</div>`}
         </div>
       `;
       return;
@@ -2740,8 +2740,12 @@
           return;
         }
         if (act === 'play-playlist' && plId) {
-          const res = await apiPost('/api/playback/play', { playlistId: plId, startIndex: 0 });
-          applyState(res.state);
+          const seq = ++state.playbackSeq;
+          await runSerializedMutation(async () => {
+            const res = await apiPost('/api/playback/play', { playlistId: plId, startIndex: 0 });
+            if (seq !== state.playbackSeq) return;
+            applyState(res.state);
+          });
           return;
         }
         if (act === 'toggle-like' && songId) {
@@ -2750,9 +2754,11 @@
           return;
         }
         if (act === 'enqueue-reg' && songId) {
-          const res = await apiPost('/api/queue/regular', { songId });
-          applyState(res.state);
-          showToast('Added to Queue (FIFO)', true);
+          await runSerializedMutation(async () => {
+            const res = await apiPost('/api/queue/regular', { songId });
+            applyState(res.state);
+            showToast('Added to Queue (FIFO)', true);
+          });
           return;
         }
         if (act === 'open-priority-menu' && songId) {
@@ -2770,9 +2776,11 @@
         if (act === 'enqueue-prio' && songId) {
           const prio = Number(actionBtn.dataset.prio) || 5;
           closeContextPopover();
-          const res = await apiPost('/api/queue/priority', { songId, priority: prio });
-          applyState(res.state);
-          showToast(`Added to Priority Max-Heap (P${prio})`, true);
+          await runSerializedMutation(async () => {
+            const res = await apiPost('/api/queue/priority', { songId, priority: prio });
+            applyState(res.state);
+            showToast(`Added to Priority Max-Heap (P${prio})`, true);
+          });
           return;
         }
         if (act === 'open-song-menu' && songId) {
@@ -2826,26 +2834,58 @@
           return;
         }
         if (act === 'remove-prio') {
+          if (state.queueActionInFlight) return;
+          state.queueActionInFlight = true;
           const heapIdx = Number(actionBtn.dataset.heapIdx);
-          const res = await api(`/api/queue/priority/${heapIdx}`, { method: 'DELETE' });
-          applyState(res.state);
-          showToast('Removed from Priority Heap (Undo available)');
+          try {
+            await runSerializedMutation(async () => {
+              const res = await api(`/api/queue/priority/${heapIdx}`, { method: 'DELETE' });
+              applyState(res.state);
+              showToast('Removed from Priority Heap (Undo available)');
+            });
+          } finally {
+            state.queueActionInFlight = false;
+          }
           return;
         }
         if (act === 'q-up' && idx > 0) {
-          const res = await apiPost('/api/queue/regular/reorder', { fromIndex: idx, toIndex: idx - 1 });
-          applyState(res.state);
+          if (state.queueActionInFlight) return;
+          state.queueActionInFlight = true;
+          try {
+            await runSerializedMutation(async () => {
+              const res = await apiPost('/api/queue/regular/reorder', { fromIndex: idx, toIndex: idx - 1 });
+              applyState(res.state);
+            });
+          } finally {
+            state.queueActionInFlight = false;
+          }
           return;
         }
         if (act === 'q-down') {
-          const res = await apiPost('/api/queue/regular/reorder', { fromIndex: idx, toIndex: idx + 1 });
-          applyState(res.state);
+          if (state.queueActionInFlight) return;
+          state.queueActionInFlight = true;
+          try {
+            await runSerializedMutation(async () => {
+              const res = await apiPost('/api/queue/regular/reorder', { fromIndex: idx, toIndex: idx + 1 });
+              applyState(res.state);
+            });
+          } finally {
+            state.queueActionInFlight = false;
+          }
           return;
         }
         if (act === 'q-remove') {
-          const res = await api(`/api/queue/regular/${idx}`, { method: 'DELETE' });
-          applyState(res.state);
-          showToast('Removed from Queue (Undo available)');
+          if (state.queueActionInFlight) return;
+          state.queueActionInFlight = true;
+          try {
+            await runSerializedMutation(async () => {
+              const res = await api(`/api/queue/regular/${idx}`, { method: 'DELETE' });
+              applyState(res.state);
+              showToast('Removed from Queue (Undo available)');
+            });
+          } finally {
+            state.queueActionInFlight = false;
+          }
           return;
         }
       } catch (err) {
@@ -2920,13 +2960,17 @@
       state.rightTab = 'queue';
       renderRightPanel();
     } else if (target.id === 'btn-clear-prio') {
-      const res = await apiPost('/api/queue/priority/clear', {});
-      applyState(res.state);
-      showToast('Cleared Priority Max-Heap');
+      await runSerializedMutation(async () => {
+        const res = await apiPost('/api/queue/priority/clear', {});
+        applyState(res.state);
+        showToast('Cleared Priority Max-Heap');
+      });
     } else if (target.id === 'btn-clear-reg') {
-      const res = await apiPost('/api/queue/regular/clear', {});
-      applyState(res.state);
-      showToast('Cleared FIFO Queue');
+      await runSerializedMutation(async () => {
+        const res = await apiPost('/api/queue/regular/clear', {});
+        applyState(res.state);
+        showToast('Cleared FIFO Queue');
+      });
     } else if (target.id === 'btn-run-benchmarks') {
       runBenchmarks();
     } else if (target.id === 'btn-export-csv' && state.benchData?.csv) {
@@ -2983,7 +3027,11 @@
   function bindStaticControls() {
     document.getElementById('btn-brand-home').addEventListener('click', () => navigateTo('home'));
     document.getElementById('btn-home').addEventListener('click', () => navigateTo('home'));
-    document.getElementById('btn-library-view').addEventListener('click', () => navigateTo('library'));
+    document.getElementById('btn-library-view').addEventListener('click', () => {
+      state.sidebarFilter = 'all';
+      document.querySelectorAll('#sidebar-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.filter === 'all'));
+      renderSidebar();
+    });
     document.getElementById('btn-open-search').addEventListener('click', () => {
       closeSearchDropdown();
       if (state.view === 'search' && state.searchQuery.trim()) {
@@ -3171,12 +3219,20 @@
       togglePlayPauseFast();
     });
     document.getElementById('btn-next').addEventListener('click', async () => {
-      const res = await apiPost('/api/playback/next', { autoEnded: false });
-      applyState(res.state);
+      const seq = ++state.playbackSeq;
+      await runSerializedMutation(async () => {
+        const res = await apiPost('/api/playback/next', { autoEnded: false });
+        if (seq !== state.playbackSeq) return;
+        applyState(res.state);
+      });
     });
     document.getElementById('btn-prev').addEventListener('click', async () => {
-      const res = await apiPost('/api/playback/prev', {});
-      applyState(res.state);
+      const seq = ++state.playbackSeq;
+      await runSerializedMutation(async () => {
+        const res = await apiPost('/api/playback/prev', {});
+        if (seq !== state.playbackSeq) return;
+        applyState(res.state);
+      });
     });
     document.getElementById('btn-shuffle').addEventListener('click', async () => {
       const res = await apiPost('/api/playback/shuffle', {});

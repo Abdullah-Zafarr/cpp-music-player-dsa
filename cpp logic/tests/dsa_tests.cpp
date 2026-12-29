@@ -154,8 +154,14 @@ static void testEnginePlaybackUndoAndPersistence() {
     core::SoundSpaceEngine engine(testDir);
     engine.seedDefaultLibrary();
 
-    assert(engine.getLibrary().size() == 18);
-    assert(engine.getPlaylists().size() == 4);
+    assert(engine.getLibrary().size() == 57);
+    assert(engine.getPlaylists().size() == 5);
+    assert(engine.regularQueue().empty());
+    assert(engine.priorityQueue().empty());
+    const dsa::DynamicArray<core::Song>& seededLib = engine.getLibrary();
+    for (int i = 0; i < seededLib.size(); ++i) {
+        assert(!seededLib[i].liked);
+    }
 
     // Clear seeded queues for deterministic playback assertions
     engine.clearPriorityQueue();
@@ -192,8 +198,8 @@ static void testEnginePlaybackUndoAndPersistence() {
 
     core::SoundSpaceEngine reloaded(testDir);
     assert(reloaded.loadFromDisk());
-    assert(reloaded.getLibrary().size() == 18);
-    assert(reloaded.getPlaylists().size() == 4);
+    assert(reloaded.getLibrary().size() == 57);
+    assert(reloaded.getPlaylists().size() == 5);
     assert(reloaded.regularQueue().size() == 1 && reloaded.regularQueue().peek() == 7);
     assert(reloaded.priorityQueue().size() == 1 && reloaded.priorityQueue().top().value == 8);
     std::cout << "[PASS] Engine Playback, Undo Stack & File Persistence\n";

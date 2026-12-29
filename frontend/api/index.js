@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const STATE_FILE = '/tmp/soundspace_vercel_state_v2.json';
+const STATE_FILE = '/tmp/soundspace_vercel_state_v3.json';
 
 const COVER_PALETTE = [
   '#1db954', '#5038a0', '#e8115b', '#1e3264', '#dc148c',
@@ -14,16 +14,16 @@ const COVER_PALETTE = [
 
 function createDefaultState() {
   const library = [
-    { id: 1, title: 'Midnight Pulse (Real Audio)', artist: 'Lumen & Static', album: 'After Hours Telemetry', genre: 'Electronic', durationSec: 14, audioFile: 'midnight_pulse.mp3', streamUrl: '', artworkUrl: '/covers/song_1.webp', coverColor: '#5038a0', liked: true, playCount: 4 },
-    { id: 2, title: 'Velvet Horizon (Real Audio)', artist: 'Sora Vance', album: 'Nocturne Echoes', genre: 'Lo-Fi', durationSec: 14, audioFile: 'velvet_horizon.mp3', streamUrl: '', artworkUrl: '/covers/song_2.webp', coverColor: '#1e3264', liked: true, playCount: 4 },
+    { id: 1, title: 'Midnight Pulse (Real Audio)', artist: 'Lumen & Static', album: 'After Hours Telemetry', genre: 'Electronic', durationSec: 14, audioFile: 'midnight_pulse.mp3', streamUrl: '', artworkUrl: '/covers/song_1.webp', coverColor: '#5038a0', liked: false, playCount: 4 },
+    { id: 2, title: 'Velvet Horizon (Real Audio)', artist: 'Sora Vance', album: 'Nocturne Echoes', genre: 'Lo-Fi', durationSec: 14, audioFile: 'velvet_horizon.mp3', streamUrl: '', artworkUrl: '/covers/song_2.webp', coverColor: '#1e3264', liked: false, playCount: 4 },
     { id: 3, title: 'Deep Focus Ambient (Real Audio)', artist: 'Kairo Synthesis', album: 'Code & Flow', genre: 'Classical', durationSec: 14, audioFile: 'deep_focus_ambient.mp3', streamUrl: '', artworkUrl: '/covers/song_3.webp', coverColor: '#006450', liked: false, playCount: 2 },
-    { id: 4, title: 'Starboy (feat. Daft Punk)', artist: 'The Weeknd', album: 'Starboy', genre: 'Pop', durationSec: 230, audioFile: '', streamUrl: 'yt:3_g2un5M350', artworkUrl: '/covers/song_4.webp', coverColor: '#e8115b', liked: true, playCount: 4 },
+    { id: 4, title: 'Starboy (feat. Daft Punk)', artist: 'The Weeknd', album: 'Starboy', genre: 'Pop', durationSec: 230, audioFile: '', streamUrl: 'yt:3_g2un5M350', artworkUrl: '/covers/song_4.webp', coverColor: '#e8115b', liked: false, playCount: 4 },
     { id: 5, title: 'Midnight City', artist: 'M83', album: "Hurry up, We're Dreaming", genre: 'Electronic', durationSec: 244, audioFile: '', streamUrl: 'yt:K8v_DaCcORQ', artworkUrl: '/covers/song_5.webp', coverColor: '#8d67ab', liked: false, playCount: 0 },
     { id: 6, title: 'Nightcall', artist: 'Kavinsky', album: 'Nightcall', genre: 'Electronic', durationSec: 258, audioFile: '', streamUrl: 'yt:LfgNorryffc', artworkUrl: '/covers/song_6.webp', coverColor: '#dc148c', liked: false, playCount: 1 },
-    { id: 7, title: 'Snowfall', artist: 'Oneheart & reidenshi', album: 'Snowfall - Single', genre: 'Lo-Fi', durationSec: 124, audioFile: '', streamUrl: 'yt:OtLcqr3RQJY', artworkUrl: '/covers/song_7.webp', coverColor: '#477d95', liked: true, playCount: 2 },
+    { id: 7, title: 'Snowfall', artist: 'Oneheart & reidenshi', album: 'Snowfall - Single', genre: 'Lo-Fi', durationSec: 124, audioFile: '', streamUrl: 'yt:OtLcqr3RQJY', artworkUrl: '/covers/song_7.webp', coverColor: '#477d95', liked: false, playCount: 2 },
     { id: 8, title: 'Do I Wanna Know?', artist: 'Arctic Monkeys', album: 'AM', genre: 'Rock', durationSec: 272, audioFile: '', streamUrl: 'yt:pqrUQrAcfo4', artworkUrl: '/covers/song_8.webp', coverColor: '#d84000', liked: false, playCount: 0 },
     { id: 9, title: 'HUMBLE.', artist: 'Kendrick Lamar', album: 'DAMN.', genre: 'Hip-Hop', durationSec: 177, audioFile: '', streamUrl: 'yt:H4RELGc9su8', artworkUrl: '/covers/song_9.webp', coverColor: '#ba5d07', liked: false, playCount: 0 },
-    { id: 10, title: 'Take Five', artist: 'Dave Brubeck', album: "Dave Brubeck's Greatest Hits", genre: 'Jazz', durationSec: 324, audioFile: '', streamUrl: 'yt:ryA6eHZNnXY', artworkUrl: '/covers/song_10.webp', coverColor: '#0d73ec', liked: true, playCount: 0 },
+    { id: 10, title: 'Take Five', artist: 'Dave Brubeck', album: "Dave Brubeck's Greatest Hits", genre: 'Jazz', durationSec: 324, audioFile: '', streamUrl: 'yt:ryA6eHZNnXY', artworkUrl: '/covers/song_10.webp', coverColor: '#0d73ec', liked: false, playCount: 0 },
     { id: 11, title: 'Apocalypse', artist: 'Cigarettes After Sex', album: 'Cigarettes After Sex', genre: 'Indie', durationSec: 290, audioFile: '', streamUrl: 'yt:DdI598gKkKw', artworkUrl: '/covers/song_11.webp', coverColor: '#27856a', liked: false, playCount: 0 },
     { id: 12, title: 'Experience', artist: 'Ludovico Einaudi', album: 'In a Time Lapse', genre: 'Classical', durationSec: 315, audioFile: '', streamUrl: 'yt:2MHsDNV9lgY', artworkUrl: '/covers/song_12.webp', coverColor: '#6b4c9a', liked: false, playCount: 0 },
     { id: 13, title: 'Instant Crush', artist: 'Daft Punk & Julian Casablancas', album: 'Random Access Memories', genre: 'Electronic', durationSec: 338, audioFile: '', streamUrl: 'yt:khnokW3Mw24', artworkUrl: '/covers/song_13.webp', coverColor: '#1db954', liked: false, playCount: 0 },
@@ -87,13 +87,13 @@ function createDefaultState() {
   return {
     library,
     playlists,
-    regularQueue: [4, 7],
-    priorityQueue: [{ songId: 2, priority: 5, seq: 1 }],
-    nextSeq: 2,
+    regularQueue: [],
+    priorityQueue: [],
+    nextSeq: 1,
     historyStack: [],
     undoStack: [],
-    nextSongId: 26,
-    nextPlaylistId: 5,
+    nextSongId: 61,
+    nextPlaylistId: 9,
     currentSongId: 1,
     activePlaylistId: -1,
     isPlaying: false,
@@ -575,9 +575,15 @@ module.exports = async (req, res) => {
   }
   if (method === 'POST' && pathname === '/api/queue/regular/reorder') {
     const from = Number(body.fromIndex), to = Number(body.toIndex);
-    const [item] = st.regularQueue.splice(from, 1);
-    st.regularQueue.splice(to, 0, item);
-    saveState(st);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= st.regularQueue.length || to < 0 || to >= st.regularQueue.length) {
+      return res.status(400).json({ error: 'Invalid reorder indices' });
+    }
+    if (from !== to) {
+      const [item] = st.regularQueue.splice(from, 1);
+      st.regularQueue.splice(to, 0, item);
+      st.undoStack.unshift({ type: 'QUEUE_REORDER', indexA: from, indexB: to, label: `Reordered Queue (#${from + 1} -> #${to + 1})` });
+      saveState(st);
+    }
     return res.status(200).json({ ok: true, state: serializeFullState(st) });
   }
   if (method === 'POST' && pathname === '/api/queue/regular/clear') {
@@ -587,7 +593,12 @@ module.exports = async (req, res) => {
   }
   if (method === 'DELETE' && pathname.startsWith('/api/queue/regular/')) {
     const idx = Number(pathname.slice(19));
-    st.regularQueue.splice(idx, 1);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= st.regularQueue.length) {
+      return res.status(400).json({ error: 'Invalid queue index' });
+    }
+    const [removedId] = st.regularQueue.splice(idx, 1);
+    const s = st.library.find(x => x.id === removedId);
+    st.undoStack.unshift({ type: 'QUEUE_REMOVE', songId: removedId, indexA: idx, label: `Removed "${s ? s.title : 'Track'}" from Queue` });
     saveState(st);
     return res.status(200).json({ ok: true, state: serializeFullState(st) });
   }
@@ -610,7 +621,19 @@ module.exports = async (req, res) => {
   }
   if (method === 'DELETE' && pathname.startsWith('/api/queue/priority/')) {
     const idx = Number(pathname.slice(20));
-    st.priorityQueue.splice(idx, 1);
+    st.priorityQueue.sort((a, b) => (b.priority - a.priority) || (a.seq - b.seq));
+    if (!Number.isInteger(idx) || idx < 0 || idx >= st.priorityQueue.length) {
+      return res.status(400).json({ error: 'Invalid heap index' });
+    }
+    const [removed] = st.priorityQueue.splice(idx, 1);
+    const s = st.library.find(x => x.id === removed.songId);
+    st.undoStack.unshift({
+      type: 'PRIORITY_REMOVE',
+      songId: removed.songId,
+      priority: removed.priority,
+      seq: removed.seq,
+      label: `Removed "${s ? s.title : 'Track'}" from Priority Heap`
+    });
     saveState(st);
     return res.status(200).json({ ok: true, state: serializeFullState(st) });
   }
@@ -620,20 +643,43 @@ module.exports = async (req, res) => {
     const act = st.undoStack.shift();
     if (act.type === 'PLAYLIST_ADD_SONG') {
       const p = st.playlists.find(x => x.id === act.playlistId);
-      if (p) p.trackIds.splice(act.indexA, 1);
+      if (p && act.indexA >= 0 && act.indexA < p.trackIds.length) p.trackIds.splice(act.indexA, 1);
     } else if (act.type === 'PLAYLIST_REMOVE_SONG') {
       const p = st.playlists.find(x => x.id === act.playlistId);
-      if (p) p.trackIds.splice(act.indexA, 0, act.songId);
+      if (p && st.library.some(x => x.id === act.songId)) {
+        const idx = Math.max(0, Math.min(p.trackIds.length, act.indexA));
+        p.trackIds.splice(idx, 0, act.songId);
+      }
     } else if (act.type === 'PLAYLIST_REORDER_SONG') {
       const p = st.playlists.find(x => x.id === act.playlistId);
-      if (p) {
+      if (p && act.indexB >= 0 && act.indexB < p.trackIds.length && act.indexA >= 0 && act.indexA < p.trackIds.length) {
         const [item] = p.trackIds.splice(act.indexB, 1);
         p.trackIds.splice(act.indexA, 0, item);
       }
     } else if (act.type === 'QUEUE_ENQUEUE') {
-      st.regularQueue.splice(act.indexA, 1);
+      if (act.indexA >= 0 && act.indexA < st.regularQueue.length && st.regularQueue[act.indexA] === act.songId) {
+        st.regularQueue.splice(act.indexA, 1);
+      } else {
+        const lastIdx = st.regularQueue.lastIndexOf(act.songId);
+        if (lastIdx !== -1) st.regularQueue.splice(lastIdx, 1);
+      }
+    } else if (act.type === 'QUEUE_REMOVE') {
+      if (st.library.some(x => x.id === act.songId)) {
+        const idx = Math.max(0, Math.min(st.regularQueue.length, act.indexA));
+        st.regularQueue.splice(idx, 0, act.songId);
+      }
+    } else if (act.type === 'QUEUE_REORDER') {
+      if (act.indexB >= 0 && act.indexB < st.regularQueue.length && act.indexA >= 0 && act.indexA < st.regularQueue.length) {
+        const [item] = st.regularQueue.splice(act.indexB, 1);
+        st.regularQueue.splice(act.indexA, 0, item);
+      }
     } else if (act.type === 'PRIORITY_ENQUEUE') {
       st.priorityQueue = st.priorityQueue.filter(x => x.seq !== act.seq);
+    } else if (act.type === 'PRIORITY_REMOVE') {
+      if (st.library.some(x => x.id === act.songId)) {
+        st.priorityQueue.push({ songId: act.songId, priority: act.priority, seq: act.seq });
+        if (act.seq >= st.nextSeq) st.nextSeq = act.seq + 1;
+      }
     }
     saveState(st);
     return res.status(200).json({ ok: true, undone: act.label, state: serializeFullState(st) });
@@ -670,26 +716,117 @@ module.exports = async (req, res) => {
   }
 
   if (method === 'POST' && pathname === '/api/playback/next') {
-    if (st.priorityQueue.length > 0) {
-      st.priorityQueue.sort((a, b) => (b.priority - a.priority) || (a.seq - b.seq));
-      const top = st.priorityQueue.shift();
-      if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
-      st.currentSongId = top.songId;
-      st.isPlaying = true;
-      st.lastSource = 'priority_queue';
-    } else if (st.regularQueue.length > 0) {
-      const nextId = st.regularQueue.shift();
-      if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
-      st.currentSongId = nextId;
-      st.isPlaying = true;
-      st.lastSource = 'regular_queue';
-    } else if (st.library.length > 0) {
-      if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
-      const idx = st.library.findIndex(x => x.id === st.currentSongId);
-      st.currentSongId = st.library[(idx + 1) % st.library.length].id;
-      st.isPlaying = true;
-      st.lastSource = st.repeatMode === 'all' ? 'circular_repeat' : 'library';
+    const autoEnded = Boolean(body.autoEnded);
+    const advanceLibraryOrPlaylist = () => {
+      const activePl = st.activePlaylistId > 0
+        ? st.playlists.find(p => p.id === st.activePlaylistId)
+        : null;
+      const poolIds = (activePl && activePl.trackIds.length > 0)
+        ? activePl.trackIds.filter(id => st.library.some(s => s.id === id))
+        : st.library.map(s => s.id);
+
+      if (poolIds.length === 0) {
+        st.isPlaying = false;
+        return;
+      }
+
+      if (st.shuffle && poolIds.length > 1) {
+        const others = poolIds.filter(id => id !== st.currentSongId);
+        const pickId = others[Math.floor(Math.random() * others.length)];
+        if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
+        st.currentSongId = pickId;
+        const s = st.library.find(x => x.id === pickId);
+        if (s) s.playCount++;
+        st.isPlaying = true;
+        st.lastSource = 'shuffle';
+        return;
+      }
+
+      const idx = poolIds.indexOf(st.currentSongId);
+      if (idx === -1) {
+        if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
+        st.currentSongId = poolIds[0];
+        const s = st.library.find(x => x.id === st.currentSongId);
+        if (s) s.playCount++;
+        st.isPlaying = true;
+        st.lastSource = activePl ? 'playlist_dll' : 'library';
+        return;
+      }
+
+      if (idx + 1 < poolIds.length) {
+        if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
+        st.currentSongId = poolIds[idx + 1];
+        const s = st.library.find(x => x.id === st.currentSongId);
+        if (s) s.playCount++;
+        st.isPlaying = true;
+        st.lastSource = activePl ? 'playlist_dll' : 'library';
+      } else if (st.repeatMode === 'all') {
+        if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
+        st.currentSongId = poolIds[0];
+        const s = st.library.find(x => x.id === st.currentSongId);
+        if (s) s.playCount++;
+        st.isPlaying = true;
+        st.lastSource = 'circular_repeat';
+      } else {
+        st.isPlaying = false;
+      }
+    };
+
+    let advanced = false;
+
+    // 1. Repeat One on automatic track end
+    if (autoEnded && st.repeatMode === 'one' && st.currentSongId > 0) {
+      const s = st.library.find(x => x.id === st.currentSongId);
+      if (s) {
+        s.playCount++;
+        st.isPlaying = true;
+        st.lastSource = 'repeat_one';
+        advanced = true;
+      }
     }
+
+    // 2. Priority Queue (Max-Heap)
+    if (!advanced) {
+      st.priorityQueue.sort((a, b) => (b.priority - a.priority) || (a.seq - b.seq));
+      while (st.priorityQueue.length > 0) {
+        const top = st.priorityQueue.shift();
+        const s = st.library.find(x => x.id === top.songId);
+        if (s) {
+          if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
+          st.currentSongId = top.songId;
+          s.playCount++;
+          st.isPlaying = true;
+          st.lastSource = 'priority_queue';
+          advanced = true;
+          break;
+        }
+      }
+    }
+
+    // 3. Regular FIFO Queue
+    if (!advanced) {
+      while (st.regularQueue.length > 0) {
+        const nextId = st.regularQueue.shift();
+        const s = st.library.find(x => x.id === nextId);
+        if (s) {
+          if (st.currentSongId > 0) st.historyStack.unshift(st.currentSongId);
+          st.currentSongId = nextId;
+          s.playCount++;
+          st.isPlaying = true;
+          st.lastSource = 'regular_queue';
+          advanced = true;
+          break;
+        }
+      }
+    }
+
+    // 4. Active playlist or library respecting shuffle & repeatMode
+    if (!advanced && st.library.length > 0) {
+      advanceLibraryOrPlaylist();
+    } else if (!advanced) {
+      st.isPlaying = false;
+    }
+
     saveState(st);
     return res.status(200).json({ ok: true, state: serializeFullState(st) });
   }

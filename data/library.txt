@@ -1,14 +1,14 @@
 # SOUNDSPACE_LIBRARY_V1
-1|Midnight Pulse (Real Audio)|Lumen & Static|After Hours Telemetry|Electronic|14|midnight_pulse.mp3|#5038a0|1|7||/covers/song_1.webp
-2|Velvet Horizon (Real Audio)|Sora Vance|Nocturne Echoes|Lo-Fi|14|velvet_horizon.mp3|#1e3264|1|6||/covers/song_2.webp
+1|Midnight Pulse (Real Audio)|Lumen & Static|After Hours Telemetry|Electronic|14|midnight_pulse.mp3|#5038a0|0|7||/covers/song_1.webp
+2|Velvet Horizon (Real Audio)|Sora Vance|Nocturne Echoes|Lo-Fi|14|velvet_horizon.mp3|#1e3264|0|6||/covers/song_2.webp
 3|Deep Focus Ambient (Real Audio)|Kairo Synthesis|Code & Flow|Classical|14|deep_focus_ambient.mp3|#006450|0|4||/covers/song_3.webp
-4|Starboy (feat. Daft Punk)|The Weeknd|Starboy|Pop|230||#e8115b|1|5|yt:3_g2un5M350|/covers/song_4.webp
+4|Starboy (feat. Daft Punk)|The Weeknd|Starboy|Pop|230||#e8115b|0|5|yt:3_g2un5M350|/covers/song_4.webp
 5|Midnight City|M83|Hurry up, We're Dreaming|Electronic|244||#8d67ab|0|0|yt:K8v_DaCcORQ|/covers/song_5.webp
 6|Nightcall|Kavinsky|Nightcall|Electronic|258||#dc148c|0|1|yt:LfgNorryffc|/covers/song_6.webp
-7|Snowfall|Oneheart & reidenshi|Snowfall - Single|Lo-Fi|124||#477d95|1|2|yt:OtLcqr3RQJY|/covers/song_7.webp
+7|Snowfall|Oneheart & reidenshi|Snowfall - Single|Lo-Fi|124||#477d95|0|2|yt:OtLcqr3RQJY|/covers/song_7.webp
 8|Do I Wanna Know?|Arctic Monkeys|AM|Rock|272||#d84000|0|0|yt:pqrUQrAcfo4|/covers/song_8.webp
 9|HUMBLE.|Kendrick Lamar|DAMN.|Hip-Hop|177||#ba5d07|0|1|yt:H4RELGc9su8|/covers/song_9.webp
-10|Take Five|Dave Brubeck|Dave Brubeck's Greatest Hits|Jazz|324||#0d73ec|1|0|yt:ryA6eHZNnXY|/covers/song_10.webp
+10|Take Five|Dave Brubeck|Dave Brubeck's Greatest Hits|Jazz|324||#0d73ec|0|0|yt:ryA6eHZNnXY|/covers/song_10.webp
 11|Apocalypse|Cigarettes After Sex|Cigarettes After Sex|Indie|290||#27856a|0|0|yt:DdI598gKkKw|/covers/song_11.webp
 12|Experience|Ludovico Einaudi|In a Time Lapse|Classical|315||#6b4c9a|0|0|yt:2MHsDNV9lgY|/covers/song_12.webp
 13|Instant Crush|Daft Punk & Julian Casablancas|Random Access Memories|Electronic|338||#1db954|0|0|yt:khnokW3Mw24|/covers/song_13.webp

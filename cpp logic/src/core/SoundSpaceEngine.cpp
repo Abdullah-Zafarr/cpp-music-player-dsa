@@ -245,13 +245,6 @@ void SoundSpaceEngine::seedDefaultLibrary() {
     Song s56 = addSong("Shotgun", "Decalius", "Dehumanizing Loneliness", "Rock", 272, "", "#1e3264", "yt:b79RfAahddw", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4f/71/de/4f71de35-77c8-ace1-3a13-487e2a438256/991048810365.png/300x300bb.jpg");
     Song s57 = addSong("Laughing", "Decalius", "Dehumanizing Loneliness", "Rock", 230, "", "#1e3264", "yt:ygGc4qVSnk0", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4f/71/de/4f71de35-77c8-ace1-3a13-487e2a438256/991048810365.png/300x300bb.jpg");
 
-    // Mark a few liked tracks
-    toggleLikeSong(s1.id);
-    toggleLikeSong(s2.id);
-    toggleLikeSong(s4.id);
-    toggleLikeSong(s7.id);
-    toggleLikeSong(s10.id);
-
     // Create starter playlists backed by DoublyLinkedList
     Playlist p2 = createPlaylist("Peak TV Girl", "Hypnotic indie pop, sample-heavy heartbreak, and French Exit classics.", "#e8115b");
     addSongToPlaylist(p2.id(), s19.id, -1, false);
@@ -301,11 +294,6 @@ void SoundSpaceEngine::seedDefaultLibrary() {
     addSongToPlaylist(p8.id(), s55.id, -1, false);
     addSongToPlaylist(p8.id(), s56.id, -1, false);
     addSongToPlaylist(p8.id(), s57.id, -1, false);
-
-    // Seed initial queue and priority queue for immediate visual richness
-    enqueuePriority(s2.id, 5, false);
-    enqueueRegular(s4.id, false);
-    enqueueRegular(s7.id, false);
 
     // Set initial ready track (paused)
     currentSongId_ = s1.id;
