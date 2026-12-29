@@ -392,6 +392,12 @@ module.exports = async (req, res) => {
     return res.status(200).json(serializeFullState(st));
   }
 
+  if (method === 'GET' && pathname === '/api/auth/config') {
+    return res.status(200).json({
+      googleClientId: process.env.GOOGLE_CLIENT_ID || '599681227381-5api41pr8v4n9rqu0cdj5hdgkvq313h7.apps.googleusercontent.com'
+    });
+  }
+
   if (method === 'GET' && pathname === '/api/dsa/inspect') {
     return res.status(200).json(buildDsaInspect(st));
   }

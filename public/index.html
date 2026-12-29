@@ -81,13 +81,14 @@
         </button>
 
         <div class="profile-wrap">
-          <button class="profile-btn" id="btn-profile-menu" title="Premium Account & File Persistence">
-            <span class="profile-avatar">A</span>
+          <button class="btn-login-pill" id="btn-open-login" title="Log In with Google">Log In</button>
+          <button class="profile-btn hidden" id="btn-profile-menu" title="Account & File Persistence">
+            <span class="profile-avatar" id="profile-avatar-el">A</span>
           </button>
           <div class="dropdown-menu hidden" id="profile-dropdown">
             <div class="dropdown-header">
-              <div class="dropdown-user">Abdullah &amp; Team</div>
-              <div class="dropdown-plan"><span class="dot-green"></span> Spotify Premium • SoundSpace</div>
+              <div class="dropdown-user" id="dropdown-user-name">Abdullah &amp; Team</div>
+              <div class="dropdown-plan" id="dropdown-user-email"><span class="dot-green"></span> Spotify Premium • SoundSpace</div>
             </div>
             <div class="dropdown-sep"></div>
             <button class="dropdown-item" id="menu-open-dsa">DSA Structure Inspector</button>
@@ -96,6 +97,8 @@
             <button class="dropdown-item" id="menu-save-disk">Save State to Disk</button>
             <button class="dropdown-item" id="menu-reload-disk">Reload State from Disk</button>
             <button class="dropdown-item danger" id="menu-reset-demo">Reset Demo Library</button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" id="menu-google-signout">Sign out</button>
           </div>
         </div>
       </div>
@@ -351,9 +354,28 @@
   <!-- Add Song to Playlist / Priority Context Popover -->
   <div class="context-popover hidden" id="context-popover"></div>
 
+  <!-- Google Sign-In Modal -->
+  <div class="modal-backdrop hidden" id="modal-google-login">
+    <div class="modal-card login-modal-card">
+      <button class="login-close-circle modal-close" data-close="modal-google-login" aria-label="Close">&times;</button>
+      <h2 class="login-modal-title">Log In to <span>SoundSpace</span></h2>
+      <p class="login-modal-sub">Sign in with Google to personalize your Obsidian Premium session</p>
+      <button type="button" class="btn-google-continue" id="btn-google-continue">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast-container" id="toast-container"></div>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

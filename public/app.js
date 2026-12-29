@@ -854,7 +854,7 @@
 
       ${(state.homeFilter === 'all' || state.homeFilter === 'playlists') ? `
         <div class="section-header">
-          <h2 class="section-title">Made For Abdullah &amp; Team</h2>
+          <h2 class="section-title">Suggested For You</h2>
           <button class="section-link" id="btn-home-create-pl">+ Create Playlist</button>
         </div>
         <div class="card-shelf">
@@ -3616,9 +3616,105 @@
     });
   }
 
+  // ==================== GOOGLE SIGN-IN (GIS) ====================
+  const AUTH_STORAGE_KEY = 'soundspace_google_user';
+  let googleClientId = '';
+  let tokenClient = null;
+
+  function loadStoredGoogleUser() {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function renderAuthUI() {
+    const user = loadStoredGoogleUser();
+    const loginBtn = document.getElementById('btn-open-login');
+    const profileBtn = document.getElementById('btn-profile-menu');
+    const avatarEl = document.getElementById('profile-avatar-el');
+    const nameEl = document.getElementById('dropdown-user-name');
+    const emailEl = document.getElementById('dropdown-user-email');
+    if (!loginBtn || !profileBtn) return;
+
+    if (user) {
+      loginBtn.classList.add('hidden');
+      profileBtn.classList.remove('hidden');
+      if (user.picture) {
+        avatarEl.innerHTML = `<img src="${esc(user.picture)}" alt="${esc(user.name || 'User')}" />`;
+      } else {
+        avatarEl.textContent = (user.name || user.email || 'U')[0].toUpperCase();
+      }
+      if (nameEl) nameEl.textContent = user.name || 'SoundSpace User';
+      if (emailEl) emailEl.innerHTML = `<span class="dot-green"></span> ${esc(user.email || 'Google Account')}`;
+    } else {
+      loginBtn.classList.remove('hidden');
+      profileBtn.classList.add('hidden');
+    }
+  }
+
+  async function initGoogleAuth() {
+    renderAuthUI();
+    try {
+      const cfg = await api('/api/auth/config');
+      googleClientId = (cfg && cfg.googleClientId) ? cfg.googleClientId : '';
+    } catch (_) {}
+
+    document.getElementById('btn-open-login')?.addEventListener('click', () => {
+      document.getElementById('modal-google-login')?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-google-continue')?.addEventListener('click', () => {
+      if (!googleClientId) {
+        showToast('Google Client ID not configured yet. Finish Google Cloud Console setup.');
+        return;
+      }
+      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        showToast('Google Sign-In script is still loading, try again in a second.');
+        return;
+      }
+      if (!tokenClient) {
+        tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: googleClientId,
+          scope: 'openid email profile',
+          callback: async (tokenResp) => {
+            if (!tokenResp || !tokenResp.access_token) return;
+            try {
+              const info = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: { Authorization: `Bearer ${tokenResp.access_token}` }
+              }).then(r => r.json());
+              localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+                name: info.name,
+                email: info.email,
+                picture: info.picture,
+                sub: info.sub
+              }));
+              renderAuthUI();
+              document.getElementById('modal-google-login')?.classList.add('hidden');
+              showToast(`Signed in as ${info.name || info.email}`, true);
+            } catch (err) {
+              showToast('Could not fetch Google profile');
+            }
+          }
+        });
+      }
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    });
+
+    document.getElementById('menu-google-signout')?.addEventListener('click', () => {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      document.getElementById('profile-dropdown')?.classList.add('hidden');
+      renderAuthUI();
+      showToast('Signed out');
+    });
+  }
+
   // ==================== BOOTSTRAP ====================
   loadRecentSearches();
   bindStaticControls();
+  initGoogleAuth();
   fetchFullState().then(() => {
     loadOnlineFeed();
   }).catch(err => {
