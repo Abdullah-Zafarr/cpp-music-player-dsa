@@ -46,6 +46,7 @@
 
     // Playback runtime (Real Audio + YouTube Full Stream + Simulated Fallback)
     loadedSongId: null,
+    playbackSeq: 0,
     loadedAudioUrl: '',
     simElapsed: 0,
     simTimer: null,
@@ -527,6 +528,54 @@
   async function fetchFullState() {
     const data = await api('/api/state');
     applyState(data);
+  }
+
+  function playTrackFast(songId, playlistId = -1) {
+    const song = songById(songId);
+    const seq = ++state.playbackSeq;
+    const plId = Number.isNaN(playlistId) ? -1 : playlistId;
+
+    if (song && state.data) {
+      state.data.playback = {
+        ...(state.data.playback || {}),
+        currentSongId: song.id,
+        currentSong: song,
+        activePlaylistId: plId,
+        isPlaying: true
+      };
+      syncAudioPlayback();
+      renderAll();
+    }
+
+    apiPost('/api/playback/play', { songId, playlistId: plId })
+      .then(res => {
+        if (seq !== state.playbackSeq) return;
+        applyState(res.state);
+      })
+      .catch(err => {
+        if (seq !== state.playbackSeq) return;
+        showToast('Playback sync failed: ' + err.message);
+      });
+  }
+
+  function togglePlayPauseFast() {
+    const seq = ++state.playbackSeq;
+    if (state.data && state.data.playback && state.data.playback.currentSong) {
+      state.data.playback.isPlaying = !state.data.playback.isPlaying;
+      syncAudioPlayback();
+      renderPlayerBar();
+      renderRightPanel();
+    }
+
+    apiPost('/api/playback/toggle', {})
+      .then(res => {
+        if (seq !== state.playbackSeq) return;
+        applyState(res.state);
+      })
+      .catch(err => {
+        if (seq !== state.playbackSeq) return;
+        showToast('Playback toggle failed: ' + err.message);
+      });
   }
 
   function applyState(newState) {
@@ -1158,9 +1207,8 @@
     try {
       if (entry.type === 'song') {
         if (entry.songId && songById(entry.songId)) {
-          const res = await apiPost('/api/playback/play', { songId: entry.songId, playlistId: -1 });
           addRecentSearch(entry);
-          applyState(res.state);
+          playTrackFast(entry.songId, -1);
           return;
         }
         if (entry.onlineTrack) {
@@ -2293,6 +2341,35 @@
   async function importOnlineTrackObj(track, actionMode = 'save', priorityLevel = 5) {
     if (!track) return;
 
+    const seq = actionMode === 'play' ? ++state.playbackSeq : state.playbackSeq;
+
+    // Start streaming immediately on click before persistence round-trips finish
+    if (actionMode === 'play' && track.streamUrl && state.data) {
+      state.data.playback = {
+        ...(state.data.playback || {}),
+        currentSongId: -1,
+        currentSong: {
+          id: -1,
+          title: track.title,
+          artist: track.artist,
+          album: track.album,
+          genre: track.genre,
+          durationSec: track.durationSec || 210,
+          coverColor: track.coverColor || '#ff7a18',
+          artworkUrl: track.artworkUrl || '',
+          audioUrl: track.streamUrl,
+          hasAudio: true,
+          liked: false
+        },
+        activePlaylistId: -1,
+        isPlaying: true
+      };
+      syncAudioPlayback();
+      renderPlayerBar();
+      renderRightPanel();
+      showToast(`Playing "${track.title}"`, true);
+    }
+
     const addRes = await apiPost('/api/songs', {
       title: track.title,
       artist: track.artist,
@@ -2308,9 +2385,14 @@
     let latestState = addRes.state;
 
     if (songId && actionMode === 'play') {
+      if (seq !== state.playbackSeq) return;
       const playRes = await apiPost('/api/playback/play', { songId, playlistId: -1 });
+      if (seq !== state.playbackSeq) return;
+      // Preserve active stream without restarting loadVideoById
+      if (state.loadedAudioUrl === (track.streamUrl || '')) {
+        state.loadedSongId = songId;
+      }
       latestState = playRes.state;
-      showToast(`Playing "${track.title}"`, true);
     } else if (songId && actionMode === 'queue') {
       const qRes = await apiPost('/api/queue/regular', { songId });
       latestState = qRes.state;
@@ -2620,11 +2702,9 @@
           if (song) addRecentSearch(recentEntryFromLocalSong(song));
           const isSame = state.data.playback?.currentSongId === songId;
           if (isSame) {
-            const res = await apiPost('/api/playback/toggle', {});
-            applyState(res.state);
+            togglePlayPauseFast();
           } else {
-            const res = await apiPost('/api/playback/play', { songId, playlistId: -1 });
-            applyState(res.state);
+            playTrackFast(songId, -1);
           }
           return;
         }
@@ -2655,11 +2735,9 @@
           }
           const isSame = state.data.playback?.currentSongId === songId;
           if (isSame && !actionBtn.classList.contains('media-card')) {
-            const res = await apiPost('/api/playback/toggle', {});
-            applyState(res.state);
+            togglePlayPauseFast();
           } else {
-            const res = await apiPost('/api/playback/play', { songId, playlistId: Number.isNaN(plId) ? -1 : plId });
-            applyState(res.state);
+            playTrackFast(songId, Number.isNaN(plId) ? -1 : plId);
           }
           return;
         }
@@ -3091,9 +3169,8 @@
     document.getElementById('btn-open-bench-bar').addEventListener('click', () => navigateTo('benchmarks'));
 
     // Player Bar Transport
-    document.getElementById('btn-play-pause').addEventListener('click', async () => {
-      const res = await apiPost('/api/playback/toggle', {});
-      applyState(res.state);
+    document.getElementById('btn-play-pause').addEventListener('click', () => {
+      togglePlayPauseFast();
     });
     document.getElementById('btn-next').addEventListener('click', async () => {
       const res = await apiPost('/api/playback/next', { autoEnded: false });
@@ -3338,6 +3415,7 @@
   loadRecentSearches();
   bindStaticControls();
   fetchFullState().then(() => {
+    setTimeout(ensureYtApiLoaded, 0);
     loadOnlineFeed();
   }).catch(err => {
     console.error('Failed to initialize SoundSpace:', err);
