@@ -1,0 +1,10 @@
+*.exe
+data/
+src/
+tests/
+Proposal.pdf
+build.bat
+Makefile
+temp/
+data_test_tmp/
+*.pptx

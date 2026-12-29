@@ -880,7 +880,7 @@
 
       ${(state.homeFilter === 'all' || state.homeFilter === 'playlists') ? `
         <div class="section-header">
-          <h2 class="section-title">Made For Abdullah &amp; Team</h2>
+          <h2 class="section-title">Your Playlists</h2>
           <button class="section-link" id="btn-home-create-pl">+ Create Playlist</button>
         </div>
         <div class="card-shelf">
