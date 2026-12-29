@@ -14,11 +14,6 @@ Playlists are backed by a custom Doubly Linked List with track reordering, while
 
 ![SoundSpace Playlist and Queue View](docs/screenshots/playlist.png)
 
-### Live C++ DSA Inspector
-The inspector renders real-time snapshots of the underlying C++ data structures, including the Doubly Linked List playlist and the Circular Linked List Repeat-All ring.
-
-![SoundSpace Live DSA Inspector](docs/screenshots/dsa-inspector.png)
-
 ### Algorithm Benchmarks Lab
 The benchmark runner times Merge Sort, Insertion Sort, Binary Search, BST Search, and Linear Search in C++ using Windows `QueryPerformanceCounter`.
 
