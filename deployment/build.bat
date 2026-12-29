@@ -1,7 +1,7 @@
 @echo off
 pushd "%~dp0.."
 echo Building SoundSpace (C++14 Manual DSA Engine + HTTP Server)...
-g++ -std=c++14 -O2 -pthread -Wall -Wextra src/main.cpp src/core/SoundSpaceEngine.cpp src/core/Persistence.cpp src/core/Benchmark.cpp src/server/HttpServer.cpp -o soundspace.exe -lws2_32 -lwinhttp
+g++ -std=c++14 -O2 -pthread -Wall -Wextra "cpp logic/src/main.cpp" "cpp logic/src/core/SoundSpaceEngine.cpp" "cpp logic/src/core/Persistence.cpp" "cpp logic/src/core/Benchmark.cpp" "cpp logic/src/server/HttpServer.cpp" -o soundspace.exe -lws2_32 -lwinhttp
 if %ERRORLEVEL% NEQ 0 (
     echo Build FAILED!
     popd

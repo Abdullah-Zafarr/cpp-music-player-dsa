@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
     core::SoundSpaceEngine engine("data");
     engine.loadFromDisk();
 
-    server::HttpServer httpServer(engine, "public", port);
+    server::HttpServer httpServer(engine, "frontend/public", port);
     if (!httpServer.start()) {
         std::cerr << "Failed to start SoundSpace server on port " << port << ".\n";
         return 1;

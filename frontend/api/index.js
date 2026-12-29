@@ -58,7 +58,7 @@ function createDefaultState() {
     undoStack: [],
     nextSongId: 26,
     nextPlaylistId: 5,
-    currentSongId: 24,
+    currentSongId: 1,
     activePlaylistId: -1,
     isPlaying: false,
     shuffle: false,
@@ -390,12 +390,6 @@ module.exports = async (req, res) => {
 
   if (method === 'GET' && pathname === '/api/state') {
     return res.status(200).json(serializeFullState(st));
-  }
-
-  if (method === 'GET' && pathname === '/api/auth/config') {
-    return res.status(200).json({
-      googleClientId: process.env.GOOGLE_CLIENT_ID || '599681227381-5api41pr8v4n9rqu0cdj5hdgkvq313h7.apps.googleusercontent.com'
-    });
   }
 
   if (method === 'GET' && pathname === '/api/dsa/inspect') {

@@ -74,7 +74,7 @@ private:
     static std::string sanitizeFilename(const std::string& name);
 
 public:
-    HttpServer(core::SoundSpaceEngine& engine, const std::string& publicDir = "public", int port = 8080);
+    HttpServer(core::SoundSpaceEngine& engine, const std::string& publicDir = "frontend/public", int port = 8080);
     bool start();
     void stop();
 };

@@ -670,16 +670,6 @@
             <div class="lib-item-sub">6 Live C++ Structures</div>
           </div>
         </button>
-
-        <button class="lib-item ${state.view === 'benchmarks' ? 'active' : ''}" data-nav="benchmarks">
-          <div class="lib-art lib-art-bench">
-            <svg viewBox="0 0 16 16" width="20" height="20"><path fill="#fff" d="M1 14V2h1.5v10.5H15V14H1zm3-3V7h2v4H4zm3.5 0V4.5h2V11h-2zm3.5 0V2.5h2V11h-2z"/></svg>
-          </div>
-          <div class="lib-item-text">
-            <div class="lib-item-title">Benchmarks Lab</div>
-            <div class="lib-item-sub">Sort &amp; Search Timing</div>
-          </div>
-        </button>
       `;
     }
 
@@ -854,7 +844,7 @@
 
       ${(state.homeFilter === 'all' || state.homeFilter === 'playlists') ? `
         <div class="section-header">
-          <h2 class="section-title">Suggested For You</h2>
+          <h2 class="section-title">Made For Abdullah &amp; Team</h2>
           <button class="section-link" id="btn-home-create-pl">+ Create Playlist</button>
         </div>
         <div class="card-shelf">
@@ -1784,10 +1774,10 @@
       const shortT = item.title.length > 11 ? item.title.slice(0, 10) + '…' : item.title;
       nodes += `
         <g>
-          <circle cx="${x}" cy="${y}" r="22" fill="${i === 0 ? '#ff7a18' : '#151823'}" stroke="${i === 0 ? '#ffffff' : '#3b82f6'}" stroke-width="2" />
-          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="${i === 0 ? '#050507' : '#ffb067'}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="800">P${item.priority}</text>
-          <text x="${x}" y="${y + 11}" text-anchor="middle" fill="${i === 0 ? '#000' : '#ccc'}" font-size="8.5" font-weight="600">[${i}]</text>
-          <text x="${x}" y="${y + 34}" text-anchor="middle" fill="#b3b3b3" font-size="9.5">${esc(shortT)}</text>
+          <circle cx="${x}" cy="${y}" r="22" fill="${i === 0 ? '#ff7a18' : '#141720'}" stroke="${i === 0 ? '#f3f4f6' : 'rgba(235,240,250,0.18)'}" stroke-width="1.5" />
+          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="${i === 0 ? '#090a0f' : '#f3f4f6'}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">P${item.priority}</text>
+          <text x="${x}" y="${y + 11}" text-anchor="middle" fill="${i === 0 ? '#090a0f' : '#9ca3af'}" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="500">[${i}]</text>
+          <text x="${x}" y="${y + 36}" text-anchor="middle" fill="#9ca3af" font-size="10">${esc(shortT)}</text>
         </g>
       `;
     }
@@ -1797,7 +1787,7 @@
 
   function renderBstSvg(bst) {
     if (!bst || !bst.nodes || bst.nodes.length === 0) {
-      return `<div style="padding:18px;text-align:center;color:var(--text-secondary);">BST is empty.</div>`;
+      return `<div style="padding:20px;text-align:center;color:var(--text-secondary);">BST is empty</div>`;
     }
     const map = new Map();
     bst.nodes.forEach(n => map.set(n.songId, n));
@@ -1816,10 +1806,10 @@
     }
     layout(bst.rootSongId, 0);
 
-    const colW = 68;
-    const rowH = 58;
+    const colW = 72;
+    const rowH = 60;
     const width = Math.max(620, orderIdx * colW + 40);
-    const height = Math.max(180, (maxDepth + 1) * rowH + 54);
+    const height = Math.max(180, (maxDepth + 1) * rowH + 52);
 
     let edges = '';
     let circles = '';
@@ -1830,20 +1820,20 @@
 
       if (node.leftSongId !== -1 && positions.has(node.leftSongId)) {
         const lp = positions.get(node.leftSongId);
-        edges += `<line x1="${x}" y1="${y}" x2="${lp.col * colW + 38}" y2="${lp.depth * rowH + 34}" stroke="rgba(255,122,24,0.55)" stroke-width="1.8" />`;
+        edges += `<line x1="${x}" y1="${y}" x2="${lp.col * colW + 38}" y2="${lp.depth * rowH + 34}" stroke="rgba(255,122,24,0.42)" stroke-width="1.5" />`;
       }
       if (node.rightSongId !== -1 && positions.has(node.rightSongId)) {
         const rp = positions.get(node.rightSongId);
-        edges += `<line x1="${x}" y1="${y}" x2="${rp.col * colW + 38}" y2="${rp.depth * rowH + 34}" stroke="rgba(59,130,246,0.55)" stroke-width="1.8" />`;
+        edges += `<line x1="${x}" y1="${y}" x2="${rp.col * colW + 38}" y2="${rp.depth * rowH + 34}" stroke="rgba(148,163,184,0.35)" stroke-width="1.5" />`;
       }
 
       const label = node.title.length > 10 ? node.title.slice(0, 9) + '…' : node.title;
       const isRoot = id === bst.rootSongId;
       circles += `
         <g>
-          <rect x="${x - 30}" y="${y - 16}" width="60" height="32" rx="6" fill="${isRoot ? '#ff7a18' : '#151823'}" stroke="${isRoot ? '#fff' : 'rgba(255,255,255,0.22)'}" stroke-width="1.5" />
-          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="${isRoot ? '#000' : '#fff'}" font-size="9" font-weight="700">${esc(label)}</text>
-          <text x="${x}" y="${y + 10}" text-anchor="middle" fill="${isRoot ? '#111' : '#888'}" font-family="JetBrains Mono, monospace" font-size="8">#${node.songId}</text>
+          <rect x="${x - 32}" y="${y - 16}" width="64" height="32" rx="6" fill="${isRoot ? '#ff7a18' : '#141720'}" stroke="${isRoot ? '#f3f4f6' : 'rgba(235,240,250,0.14)'}" stroke-width="1.2" />
+          <text x="${x}" y="${y - 2}" text-anchor="middle" fill="${isRoot ? '#090a0f' : '#f3f4f6'}" font-size="9.5" font-weight="600">${esc(label)}</text>
+          <text x="${x}" y="${y + 10}" text-anchor="middle" fill="${isRoot ? '#090a0f' : '#6b7280'}" font-family="JetBrains Mono, monospace" font-size="8">#${node.songId}</text>
         </g>
       `;
     });
@@ -1854,132 +1844,168 @@
   function buildDsaView() {
     const d = state.dsaInspect;
     if (!d) {
-      return `<div style="padding:40px;text-align:center;color:var(--text-secondary);">Loading live C++ Data Structures...</div>`;
+      return `<div style="padding:40px;text-align:center;color:var(--text-secondary);">Loading C++ data structures...</div>`;
     }
 
+    const totalNodes = d.doublyLinkedList.size + d.circularLinkedList.nodes.length + d.priorityQueueHeap.size + d.queue.size + d.historyStack.size + d.undoStack.size + d.binarySearchTree.size;
+
     return `
-      <div class="section-header">
+      <div class="dsa-header">
         <div>
-          <h1 class="greeting-title" style="margin-bottom:4px;">Live C++ DSA Inspector</h1>
-          <p style="color:var(--text-secondary);font-size:13.5px;">Real-time internal snapshot of all 6 manually implemented C++ data structures powering SoundSpace.</p>
+          <h1 class="dsa-page-title">C++ Data Structures</h1>
+          <p class="dsa-page-sub">Live memory snapshot of the 6 manual structures backing playback, queues, and search</p>
         </div>
-        <button class="btn-spotify-green" id="btn-refresh-dsa">Refresh Live State</button>
+        <button class="dsa-refresh-btn" id="btn-refresh-dsa">Refresh state</button>
+      </div>
+
+      <div class="dsa-stats-row">
+        <div class="dsa-stat">
+          <span class="dsa-stat-label">Active nodes</span>
+          <span class="dsa-stat-val">${totalNodes}</span>
+        </div>
+        <div class="dsa-stat">
+          <span class="dsa-stat-label">Playlist length</span>
+          <span class="dsa-stat-val">${d.doublyLinkedList.size}</span>
+        </div>
+        <div class="dsa-stat">
+          <span class="dsa-stat-label">Priority / FIFO</span>
+          <span class="dsa-stat-val">${d.priorityQueueHeap.size} / ${d.queue.size}</span>
+        </div>
+        <div class="dsa-stat">
+          <span class="dsa-stat-label">BST height</span>
+          <span class="dsa-stat-val">${d.binarySearchTree.height}</span>
+        </div>
       </div>
 
       <div class="dsa-grid">
-        <!-- 1. Doubly Linked List -->
-        <div class="dsa-card full-span">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">1. Doubly Linked List — Active Playlist (${esc(d.doublyLinkedList.playlistName)})</div>
-            <span class="dsa-meta-pill">${d.doublyLinkedList.size} Nodes &bull; prev &harr; next</span>
-          </div>
+        <section class="dsa-card full-span">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Doubly Linked List</h2>
+              <span class="dsa-card-sub">${esc(d.doublyLinkedList.playlistName)}</span>
+            </div>
+            <span class="dsa-meta-text">${d.doublyLinkedList.size} nodes · prev &harr; next</span>
+          </header>
           <div class="node-chain">
-            <span class="null-pill">NULL</span>
+            <span class="dsa-sentinel">NULL</span>
             ${d.doublyLinkedList.nodes.map(n => `
               <span class="node-arrow">&harr;</span>
               <div class="node-box">
-                <div class="node-box-idx">Node[${n.index}] #${n.songId}</div>
+                <div class="node-box-idx">[${n.index}] #${n.songId}</div>
                 <div class="node-box-val">${esc(n.title)}</div>
               </div>
             `).join('')}
             <span class="node-arrow">&harr;</span>
-            <span class="null-pill">NULL</span>
+            <span class="dsa-sentinel">NULL</span>
           </div>
-        </div>
+        </section>
 
-        <!-- 2. Circular Linked List -->
-        <div class="dsa-card full-span">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">2. Circular Linked List — Repeat-All Playback Ring</div>
-            <span class="dsa-meta-pill">Repeat: ${esc(d.circularLinkedList.repeatMode.toUpperCase())} &bull; tail-&gt;next == head: ${d.circularLinkedList.tailLinksToHead ? 'TRUE' : 'FALSE'}</span>
-          </div>
+        <section class="dsa-card full-span">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Circular Linked List</h2>
+              <span class="dsa-card-sub">Playback ring</span>
+            </div>
+            <span class="dsa-meta-text">repeat: ${esc(d.circularLinkedList.repeatMode)} · tail&rarr;next == head: ${d.circularLinkedList.tailLinksToHead ? 'true' : 'false'}</span>
+          </header>
           <div class="node-chain">
             ${d.circularLinkedList.nodes.slice(0, 12).map(n => `
               <div class="node-box ${n.index === d.circularLinkedList.cursorIndex ? 'active-cursor' : ''}">
-                <div class="node-box-idx">${n.index === d.circularLinkedList.cursorIndex ? 'CURSOR • ' : ''}[${n.index}]</div>
+                <div class="node-box-idx">${n.index === d.circularLinkedList.cursorIndex ? 'cursor ' : ''}[${n.index}]</div>
                 <div class="node-box-val">${esc(n.title)}</div>
               </div>
               <span class="node-arrow">&rarr;</span>
             `).join('')}
-            ${d.circularLinkedList.nodes.length > 12 ? `<span class="null-pill">+${d.circularLinkedList.nodes.length - 12} more</span><span class="node-arrow">&rarr;</span>` : ''}
-            <span class="wrap-pill">&#8634; WRAPS TO HEAD [0]</span>
+            ${d.circularLinkedList.nodes.length > 12 ? `<span class="dsa-sentinel">+${d.circularLinkedList.nodes.length - 12} more</span><span class="node-arrow">&rarr;</span>` : ''}
+            <span class="dsa-loop-marker">&#8634; head [0]</span>
           </div>
-        </div>
+        </section>
 
-        <!-- 3. Priority Queue Max-Heap -->
-        <div class="dsa-card">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">3. Priority Queue (Binary Max-Heap)</div>
-            <span class="dsa-meta-pill">${d.priorityQueueHeap.size} items &bull; O(log n) push/pop</span>
-          </div>
+        <section class="dsa-card dsa-card-wide">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Priority Queue</h2>
+              <span class="dsa-card-sub">Binary max-heap</span>
+            </div>
+            <span class="dsa-meta-text">${d.priorityQueueHeap.size} items · O(log n)</span>
+          </header>
           <div class="svg-tree-wrap">${renderHeapSvg(d.priorityQueueHeap.heapArray)}</div>
-        </div>
+        </section>
 
-        <!-- 4. Regular FIFO Queue -->
-        <div class="dsa-card">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">4. Regular Upcoming Queue (FIFO)</div>
-            <span class="dsa-meta-pill">${d.queue.size} items &bull; front &rarr; rear</span>
-          </div>
+        <section class="dsa-card">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Upcoming Queue</h2>
+              <span class="dsa-card-sub">Singly-linked FIFO</span>
+            </div>
+            <span class="dsa-meta-text">${d.queue.size} items · front &rarr; rear</span>
+          </header>
           ${d.queue.nodes.length === 0
-            ? `<div style="padding:20px;color:var(--text-secondary);">Queue is empty. Click +Q on any song to enqueue.</div>`
+            ? `<div class="dsa-empty">Queue is empty. Use +Q on any track to enqueue.</div>`
             : `<div class="node-chain">
-                 <span class="wrap-pill">FRONT</span>
+                 <span class="dsa-loop-marker">front</span>
                  ${d.queue.nodes.map(n => `
                    <span class="node-arrow">&rarr;</span>
-                   <div class="node-box"><div class="node-box-idx">pos ${n.index}</div><div class="node-box-val">${esc(n.title)}</div></div>
+                   <div class="node-box"><div class="node-box-idx">[${n.index}]</div><div class="node-box-val">${esc(n.title)}</div></div>
                  `).join('')}
                  <span class="node-arrow">&rarr;</span>
-                 <span class="null-pill">REAR</span>
+                 <span class="dsa-sentinel">rear</span>
                </div>`
           }
-        </div>
+        </section>
 
-        <!-- 5. Stacks -->
-        <div class="dsa-card">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">5a. Playback History Stack (Previous)</div>
-            <span class="dsa-meta-pill">${d.historyStack.size} frames &bull; LIFO</span>
-          </div>
+        <section class="dsa-card">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Playback History</h2>
+              <span class="dsa-card-sub">LIFO stack</span>
+            </div>
+            <span class="dsa-meta-text">${d.historyStack.size} frames</span>
+          </header>
           <div class="stack-tower">
             ${d.historyStack.items.length === 0
-              ? `<div style="color:var(--text-secondary);padding:10px 0;">Play or skip songs to push onto the History Stack.</div>`
+              ? `<div class="dsa-empty">Play or skip tracks to push frames.</div>`
               : d.historyStack.items.map((it, idx) => `
-                  <div class="stack-slot">
-                    <span>${esc(it.title)}</span>
-                    <span class="dsa-tag">${idx === 0 ? 'TOP' : `#${idx}`}</span>
+                  <div class="stack-slot ${idx === 0 ? 'is-top' : ''}">
+                    <span class="stack-slot-label">${esc(it.title)}</span>
+                    <span class="stack-slot-tag">${idx === 0 ? 'TOP' : `[${idx}]`}</span>
                   </div>
                 `).join('')
             }
           </div>
-        </div>
+        </section>
 
-        <div class="dsa-card">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">5b. Edit Undo Stack (Playlist &amp; Queue)</div>
-            <span class="dsa-meta-pill">${d.undoStack.size} actions &bull; LIFO</span>
-          </div>
+        <section class="dsa-card">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Edit Undo Stack</h2>
+              <span class="dsa-card-sub">LIFO stack</span>
+            </div>
+            <span class="dsa-meta-text">${d.undoStack.size} actions</span>
+          </header>
           <div class="stack-tower">
             ${d.undoStack.items.length === 0
-              ? `<div style="color:var(--text-secondary);padding:10px 0;">Edit a playlist or queue to record undoable frames.</div>`
+              ? `<div class="dsa-empty">Edit a playlist or queue to record actions.</div>`
               : d.undoStack.items.map((it, idx) => `
-                  <div class="stack-slot">
-                    <span>${esc(it.label)}</span>
-                    <span class="dsa-tag">${idx === 0 ? 'TOP' : esc(it.type)}</span>
+                  <div class="stack-slot ${idx === 0 ? 'is-top' : ''}">
+                    <span class="stack-slot-label">${esc(it.label)}</span>
+                    <span class="stack-slot-tag">${idx === 0 ? 'TOP' : esc(it.type)}</span>
                   </div>
                 `).join('')
             }
           </div>
-        </div>
+        </section>
 
-        <!-- 6. Binary Search Tree -->
-        <div class="dsa-card full-span">
-          <div class="dsa-card-head">
-            <div class="dsa-card-title">6. Binary Search Tree — Title Index</div>
-            <span class="dsa-meta-pill">${d.binarySearchTree.size} Nodes &bull; Height ${d.binarySearchTree.height} &bull; In-Order Sorted</span>
-          </div>
+        <section class="dsa-card full-span">
+          <header class="dsa-card-head">
+            <div class="dsa-card-title-group">
+              <h2 class="dsa-card-title">Binary Search Tree</h2>
+              <span class="dsa-card-sub">Normalized title index</span>
+            </div>
+            <span class="dsa-meta-text">${d.binarySearchTree.size} nodes · height ${d.binarySearchTree.height}</span>
+          </header>
           <div class="svg-tree-wrap">${renderBstSvg(d.binarySearchTree)}</div>
-        </div>
+        </section>
       </div>
     `;
   }
@@ -2044,7 +2070,6 @@
             <option value="genre">Genre</option>
           </select>
         </div>
-        <div class="telemetry-pill">Merge O(n log n) vs Insertion O(n²) &bull; Binary O(log n) vs Linear O(n)</div>
       </div>
 
       <div class="bench-charts-grid">
@@ -2369,15 +2394,12 @@
     const thumb = document.getElementById('np-thumb');
     const title = document.getElementById('np-title');
     const artist = document.getElementById('np-artist');
-    const modePill = document.getElementById('np-mode-pill');
     const likeBtn = document.getElementById('btn-np-like');
 
     if (curr) {
       thumb.innerHTML = coverSvg(curr.coverColor, curr.title, '100%', curr.artworkUrl);
       title.textContent = curr.title;
       artist.textContent = curr.artist;
-      modePill.textContent = curr.hasAudio ? 'AUDIO' : 'SIM';
-      modePill.className = `mode-pill ${curr.hasAudio ? 'audio' : 'sim'}`;
       likeBtn.classList.toggle('liked', curr.liked);
       likeBtn.innerHTML = curr.liked ? CHECK_FILLED_SVG : PLUS_CIRCLE_SVG;
       likeBtn.dataset.songId = curr.id;
@@ -2386,7 +2408,6 @@
       thumb.innerHTML = '';
       title.textContent = 'No Track Selected';
       artist.textContent = 'Select a song to start listening';
-      modePill.classList.add('hidden');
       likeBtn.classList.remove('liked');
     }
 
@@ -3616,105 +3637,9 @@
     });
   }
 
-  // ==================== GOOGLE SIGN-IN (GIS) ====================
-  const AUTH_STORAGE_KEY = 'soundspace_google_user';
-  let googleClientId = '';
-  let tokenClient = null;
-
-  function loadStoredGoogleUser() {
-    try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function renderAuthUI() {
-    const user = loadStoredGoogleUser();
-    const loginBtn = document.getElementById('btn-open-login');
-    const profileBtn = document.getElementById('btn-profile-menu');
-    const avatarEl = document.getElementById('profile-avatar-el');
-    const nameEl = document.getElementById('dropdown-user-name');
-    const emailEl = document.getElementById('dropdown-user-email');
-    if (!loginBtn || !profileBtn) return;
-
-    if (user) {
-      loginBtn.classList.add('hidden');
-      profileBtn.classList.remove('hidden');
-      if (user.picture) {
-        avatarEl.innerHTML = `<img src="${esc(user.picture)}" alt="${esc(user.name || 'User')}" />`;
-      } else {
-        avatarEl.textContent = (user.name || user.email || 'U')[0].toUpperCase();
-      }
-      if (nameEl) nameEl.textContent = user.name || 'SoundSpace User';
-      if (emailEl) emailEl.innerHTML = `<span class="dot-green"></span> ${esc(user.email || 'Google Account')}`;
-    } else {
-      loginBtn.classList.remove('hidden');
-      profileBtn.classList.add('hidden');
-    }
-  }
-
-  async function initGoogleAuth() {
-    renderAuthUI();
-    try {
-      const cfg = await api('/api/auth/config');
-      googleClientId = (cfg && cfg.googleClientId) ? cfg.googleClientId : '';
-    } catch (_) {}
-
-    document.getElementById('btn-open-login')?.addEventListener('click', () => {
-      document.getElementById('modal-google-login')?.classList.remove('hidden');
-    });
-
-    document.getElementById('btn-google-continue')?.addEventListener('click', () => {
-      if (!googleClientId) {
-        showToast('Google Client ID not configured yet. Finish Google Cloud Console setup.');
-        return;
-      }
-      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-        showToast('Google Sign-In script is still loading, try again in a second.');
-        return;
-      }
-      if (!tokenClient) {
-        tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: googleClientId,
-          scope: 'openid email profile',
-          callback: async (tokenResp) => {
-            if (!tokenResp || !tokenResp.access_token) return;
-            try {
-              const info = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                headers: { Authorization: `Bearer ${tokenResp.access_token}` }
-              }).then(r => r.json());
-              localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
-                name: info.name,
-                email: info.email,
-                picture: info.picture,
-                sub: info.sub
-              }));
-              renderAuthUI();
-              document.getElementById('modal-google-login')?.classList.add('hidden');
-              showToast(`Signed in as ${info.name || info.email}`, true);
-            } catch (err) {
-              showToast('Could not fetch Google profile');
-            }
-          }
-        });
-      }
-      tokenClient.requestAccessToken({ prompt: 'select_account' });
-    });
-
-    document.getElementById('menu-google-signout')?.addEventListener('click', () => {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-      document.getElementById('profile-dropdown')?.classList.add('hidden');
-      renderAuthUI();
-      showToast('Signed out');
-    });
-  }
-
   // ==================== BOOTSTRAP ====================
   loadRecentSearches();
   bindStaticControls();
-  initGoogleAuth();
   fetchFullState().then(() => {
     loadOnlineFeed();
   }).catch(err => {

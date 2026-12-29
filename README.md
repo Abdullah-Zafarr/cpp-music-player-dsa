@@ -1,6 +1,6 @@
 # SoundSpace
 
-SoundSpace is a Spotify-inspired music library and playback system built on a manual C++14 data structures and algorithms engine. It pairs an embedded Winsock/WinHTTP server and a three-panel web UI with an optional Vercel serverless adapter (`api/index.js`).
+SoundSpace is a Spotify-inspired music library and playback system built on a manual C++14 data structures and algorithms engine. It pairs an embedded Winsock/WinHTTP server and a three-panel web UI with an optional Vercel serverless adapter (`frontend/api/index.js`).
 
 ## Screenshots
 
@@ -26,19 +26,19 @@ The benchmark runner times Merge Sort, Insertion Sort, Binary Search, BST Search
 
 ## Data Structures and Algorithms
 
-Every core structure in `src/dsa/` is implemented manually without STL containers.
+Every core structure in `cpp logic/src/dsa/` is implemented manually without STL containers.
 
 | Module | File | Role | Time Complexity |
 | --- | --- | --- | --- |
-| `DynamicArray<T>` | `src/dsa/DynamicArray.h` | Song library storage and shuffle order | `O(1)` amortized append, `O(1)` index access |
-| `DoublyLinkedList<T>` | `src/dsa/DoublyLinkedList.h` | Playlist track sequences with bidirectional traversal and reordering | `O(1)` head/tail, `O(n)` indexed insert/move |
-| `CircularLinkedList<T>` | `src/dsa/CircularLinkedList.h` | Repeat-All playback ring (`tail->next == head`) | `O(1)` advance with wrap-around |
-| `Queue<T>` | `src/dsa/Queue.h` | FIFO regular Up-Next playback queue | `O(1)` enqueue/dequeue |
-| `PriorityQueue<T>` | `src/dsa/PriorityQueue.h` | Max-Heap priority queue with sequence-number FIFO tie-breaking | `O(log n)` push/pop |
-| `Stack<T>` | `src/dsa/Stack.h` | Playback history stack and bounded edit Undo stack | `O(1)` push/pop |
-| `BinarySearchTree` | `src/dsa/BinarySearchTree.h` | Case-insensitive title index for exact lookup and sorted in-order traversal | `O(h)` (`O(log n)` average) |
-| Sorting | `src/dsa/SortingAlgorithms.h` | Merge Sort and Insertion Sort by title, artist, album, genre, or duration | Merge `O(n log n)`, Insertion `O(n^2)` |
-| Searching | `src/dsa/SearchingAlgorithms.h` | Exact Binary Search on sorted data and partial substring Linear Search | Binary `O(log n)`, Linear `O(n)` |
+| `DynamicArray<T>` | `cpp logic/src/dsa/DynamicArray.h` | Song library storage and shuffle order | `O(1)` amortized append, `O(1)` index access |
+| `DoublyLinkedList<T>` | `cpp logic/src/dsa/DoublyLinkedList.h` | Playlist track sequences with bidirectional traversal and reordering | `O(1)` head/tail, `O(n)` indexed insert/move |
+| `CircularLinkedList<T>` | `cpp logic/src/dsa/CircularLinkedList.h` | Repeat-All playback ring (`tail->next == head`) | `O(1)` advance with wrap-around |
+| `Queue<T>` | `cpp logic/src/dsa/Queue.h` | FIFO regular Up-Next playback queue | `O(1)` enqueue/dequeue |
+| `PriorityQueue<T>` | `cpp logic/src/dsa/PriorityQueue.h` | Max-Heap priority queue with sequence-number FIFO tie-breaking | `O(log n)` push/pop |
+| `Stack<T>` | `cpp logic/src/dsa/Stack.h` | Playback history stack and bounded edit Undo stack | `O(1)` push/pop |
+| `BinarySearchTree` | `cpp logic/src/dsa/BinarySearchTree.h` | Case-insensitive title index for exact lookup and sorted in-order traversal | `O(h)` (`O(log n)` average) |
+| Sorting | `cpp logic/src/dsa/SortingAlgorithms.h` | Merge Sort and Insertion Sort by title, artist, album, genre, or duration | Merge `O(n log n)`, Insertion `O(n^2)` |
+| Searching | `cpp logic/src/dsa/SearchingAlgorithms.h` | Exact Binary Search on sorted data and partial substring Linear Search | Binary `O(log n)`, Linear `O(n)` |
 
 ## Core Features
 
@@ -53,8 +53,14 @@ Every core structure in `src/dsa/` is implemented manually without STL container
 
 ```text
 .
-├── api/
-│   └── index.js                 # Vercel serverless API adapter
+├── cpp logic/
+│   ├── src/
+│   │   ├── core/                # Engine, Song, Playlist, EditAction, Persistence, Benchmark
+│   │   ├── dsa/                 # Nine manual C++14 DSA headers
+│   │   ├── server/              # Embedded Winsock/WinHTTP server and JSON helpers
+│   │   └── main.cpp             # Server entry point (default port 8080)
+│   └── tests/
+│       └── dsa_tests.cpp        # Unit tests for DSA modules, engine, persistence, benchmarks
 ├── data/
 │   ├── audio/                   # Local MP3 assets
 │   ├── library.txt              # Persisted song catalog
@@ -66,20 +72,14 @@ Every core structure in `src/dsa/` is implemented manually without STL container
 │   └── vercel.json              # Vercel routing configuration
 ├── docs/
 │   └── screenshots/             # UI screenshots for this README
-├── public/
-│   ├── audio/                   # Static MP3 assets for web hosting
-│   ├── covers/                  # Local WebP album artwork
-│   ├── app.js                   # Frontend SPA logic
-│   ├── index.html               # Three-panel UI shell
-│   └── styles.css               # Application stylesheet
-├── src/
-│   ├── core/                    # Engine, Song, Playlist, EditAction, Persistence, Benchmark
-│   ├── dsa/                     # Nine manual C++14 DSA headers
-│   ├── server/                  # Embedded Winsock/WinHTTP server and JSON helpers
-│   └── main.cpp                 # Server entry point (default port 8080)
-├── tests/
-│   └── dsa_tests.cpp            # Unit tests for DSA modules, engine, persistence, benchmarks
-└── Makefile                     # GNU Make build and test targets
+├── frontend/
+│   ├── api/
+│   │   └── index.js             # Vercel serverless API adapter
+│   └── public/                  # Static HTML/CSS/JS UI, audio, and WebP covers
+├── Makefile                     # GNU Make build and test targets
+├── Proposal.pdf                 # Project proposal
+├── README.md                    # Project documentation
+└── SoundSpace_DSA_Presentation.pptx
 ```
 
 ## Build and Run Locally
@@ -103,7 +103,7 @@ soundspace.exe
 ### Direct `g++` command
 
 ```bat
-g++ -std=c++14 -O2 -pthread -Wall -Wextra src/main.cpp src/core/SoundSpaceEngine.cpp src/core/Persistence.cpp src/core/Benchmark.cpp src/server/HttpServer.cpp -o soundspace.exe -lws2_32 -lwinhttp
+g++ -std=c++14 -O2 -pthread -Wall -Wextra "cpp logic/src/main.cpp" "cpp logic/src/core/SoundSpaceEngine.cpp" "cpp logic/src/core/Persistence.cpp" "cpp logic/src/core/Benchmark.cpp" "cpp logic/src/server/HttpServer.cpp" -o soundspace.exe -lws2_32 -lwinhttp
 soundspace.exe 8080
 ```
 
@@ -111,11 +111,11 @@ Open `http://localhost:8080` in a browser. Pass an optional port argument (`soun
 
 ### Vercel Deployment (Optional)
 
-The repository includes `deployment/vercel.json`, `deployment/.vercelignore`, and `api/index.js` to host `public/` statically with a serverless JavaScript mirror of the C++ API. Move `vercel.json` and `.vercelignore` back to the repository root if deploying directly from the root on Vercel. Local desktop execution uses `soundspace.exe`.
+Optional Vercel hosting uses `deployment/vercel.json`, `deployment/.vercelignore`, `frontend/api/index.js`, and `frontend/public/`. Place `vercel.json` and `.vercelignore` in `frontend/` and set Vercel's Root Directory to `frontend` to deploy. Local desktop execution uses `soundspace.exe`.
 
 ## Running Unit Tests
 
-Build and run `tests/dsa_tests.cpp`, which covers `DynamicArray`, `DoublyLinkedList`, `CircularLinkedList`, `Queue`, `PriorityQueue`, `Stack`, `BinarySearchTree`, sorting and searching algorithms, playback/undo/persistence round-trips, and `BenchmarkRunner`:
+Build and run `cpp logic/tests/dsa_tests.cpp`, which covers `DynamicArray`, `DoublyLinkedList`, `CircularLinkedList`, `Queue`, `PriorityQueue`, `Stack`, `BinarySearchTree`, sorting and searching algorithms, playback/undo/persistence round-trips, and `BenchmarkRunner`:
 
 ```bat
 mingw32-make test
@@ -124,8 +124,8 @@ mingw32-make test
 Or compile and run directly:
 
 ```bat
-g++ -std=c++14 -O2 -pthread -Wall -Wextra tests/dsa_tests.cpp src/core/SoundSpaceEngine.cpp src/core/Persistence.cpp src/core/Benchmark.cpp -o tests/dsa_tests.exe
-tests\dsa_tests.exe
+g++ -std=c++14 -O2 -pthread -Wall -Wextra "cpp logic/tests/dsa_tests.cpp" "cpp logic/src/core/SoundSpaceEngine.cpp" "cpp logic/src/core/Persistence.cpp" "cpp logic/src/core/Benchmark.cpp" -o "cpp logic/tests/dsa_tests.exe"
+"cpp logic\tests\dsa_tests.exe"
 ```
 
 ## HTTP API Endpoints
