@@ -1,0 +1,24 @@
+# SOUNDSPACE_LIBRARY_V1
+1|Midnight Pulse (Real Audio)|Lumen & Static|After Hours Telemetry|Electronic|14|midnight_pulse.wav|#5038a0|1|4||
+2|Velvet Horizon (Real Audio)|Sora Vance|Nocturne Echoes|Lo-Fi|14|velvet_horizon.wav|#1e3264|1|4||
+3|Deep Focus Ambient (Real Audio)|Kairo Synthesis|Code & Flow|Classical|14|deep_focus_ambient.wav|#006450|0|2||
+4|Blinding Skyline|The Midnight Club|Neon Boulevard|Pop|200||#e8115b|1|4||
+5|Starlight Overdrive|Nova Arcade|Synthwave Chronicles|Electronic|224||#8d67ab|0|0||
+6|Electric Avenue Dreams|Zayn Mercer|City Lights|Pop|189||#dc148c|0|1||
+7|Binary Rain|Algorithmic Beats|Stack Overflow Sessions|Lo-Fi|162||#477d95|1|2||
+8|Crimson Guitars|The Velvet Sparks|Analog Heart|Rock|246||#d84000|0|0||
+9|Golden Hour Flow|Kendra Miles|Crown & Rhythm|Hip-Hop|195||#ba5d07|0|0||
+10|Blue Note at 2AM|Miles & Quartet|Manhattan Rain|Jazz|274||#0d73ec|1|0||
+11|Paper Planes & Coffee|Clara June|Sunday Morning|Indie|211||#27856a|0|0||
+12|Nocturne in C Minor|Elena Rostova|Modern Solo Piano|Classical|258||#6b4c9a|0|0||
+13|Hyperdrive Telemetry|Cyberdrift|Zero Latency|Electronic|183||#1db954|0|0||
+14|Gravity Falls Softly|Hollow Pines|Fireside Tapes|Indie|229||#b02897|0|0||
+15|Concrete Jungle Bars|Rico Voss|Southside Chronicles|Hip-Hop|204||#e13300|0|0||
+16|Thunder on Highway 9|Iron Mirage|Desert Storm|Rock|262||#9e1c34|0|0||
+17|Lo-Fi Study Loop 04|Chilled Kestrel|Late Night DSA|Lo-Fi|154||#2d46b9|0|0||
+18|Emerald Reflections|Sora Vance|Nocturne Echoes|Jazz|238||#148a08|0|0||
+19|Yellow|Coldplay|Parachutes|Alternative|269||#1db954|0|1|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/f3/1a/66f31a76-a6ed-cb4c-f353-23310a7ae9a8/mzaf_10593596652344378873.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/93/8c/f5938c49-964c-31d1-4b33-78b634f71fb7/190295978075.jpg/300x300bb.jpg
+20|Tere Pyar Main|Kaavish|Gunkali (Original Score)|Soundtrack|303||#1db954|0|5|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/56/67/b756671f-656d-3ca0-5c80-20fbdaa03b42/mzaf_3479739561275001525.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/2c/b1/ed/2cb1ed46-6c05-6b4c-b372-8a57fb957bd4/859748851470_cover.jpg/300x300bb.jpg
+21|O Yaara|Abdul Hannan & Kaavish|O Yaara - Single|Pop|276||#e8115b|0|4|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/a7/4b/31a74b8e-2e16-18f3-a497-cd7ad8cb32e9/mzaf_7778139090295969465.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/5c/5b/085c5bec-334d-8ca1-8cf9-fe03e1834699/085365609075.jpg/300x300bb.jpg
+22|Faasle|Kaavish & Qurat-ul-Ain Balouch|Coke Studio Season 10: Episode 2 - EP|Worldwide|311||#5038a0|0|2|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/63/66/34/63663491-ae7c-a024-a036-39300c2d0e43/mzaf_13401742672969010357.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/21/d0/eb/21d0ebcd-341f-35be-d9ac-650c83dfea24/191924170792.jpg/300x300bb.jpg
+23|Loosing Interest (feat. Shiloh Dynasty)|timmies|Passion & Confusion (feat. Shiloh Dynasty) - EP|Hip-Hop/Rap|118||#1db954|0|1|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e6/b9/5d/e6b95d75-57bc-4c27-33f0-e352ada17257/mzaf_13714947453157929524.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/30/8c/60/308c6005-8008-add1-9ac8-527434913c77/cover.jpg/300x300bb.jpg

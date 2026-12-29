@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundSpace – Obsidian Premium</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='ig' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff7a18'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='11' fill='url(%23ig)'/%3E%3Cpath fill='%23050507' d='M16.8 16.6a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.57-1.05 8.5-.6 11.66 1.34a.75.75 0 0 1 .25 1.03zm1.29-2.86a.94.94 0 0 1-1.29.31c-3.23-1.99-8.15-2.56-11.97-1.4a.94.94 0 1 1-.55-1.8c4.36-1.32 9.79-.68 13.5 1.6a.94.94 0 0 1 .31 1.29zm.11-2.98C14.34 8.5 7.96 8.29 4.26 9.42a1.13 1.13 0 1 1-.65-2.16c4.24-1.29 11.3-1.04 15.76 1.61a1.13 1.13 0 0 1-1.17 1.89z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="spotify-shell">
+    <!-- ==================== TOP GLOBAL BAR ==================== -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button class="brand-btn" id="btn-brand-home" title="Spotify SoundSpace Premium">
+          <svg viewBox="0 0 24 24" class="spotify-logo" aria-hidden="true">
+            <path fill="currentColor" d="M12 1.5C6.201 1.5 1.5 6.201 1.5 12S6.201 22.5 12 22.5 22.5 17.799 22.5 12 17.799 1.5 12 1.5zm4.815 15.14a.748.748 0 0 1-1.03.248c-2.82-1.723-6.37-2.113-10.551-1.158a.75.75 0 1 1-.334-1.462c4.576-1.046 8.5-.596 11.667 1.34a.75.75 0 0 1 .248 1.032zm1.285-2.86a.937.937 0 0 1-1.288.309c-3.229-1.985-8.152-2.56-11.97-1.401a.938.938 0 1 1-.545-1.795c4.361-1.324 9.784-.683 13.494 1.598a.937.937 0 0 1 .309 1.289zm.11-2.978C14.34 8.504 7.957 8.293 4.26 9.415a1.125 1.125 0 1 1-.654-2.153c4.244-1.288 11.295-1.039 15.757 1.61a1.125 1.125 0 0 1-1.153 1.93z"/>
+          </svg>
+        </button>
+        <div class="nav-arrows">
+          <button class="icon-circle-btn" id="btn-nav-back" title="Go back" aria-label="Back">
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M11.03.47a.75.75 0 0 1 0 1.06L4.56 8l6.47 6.47a.75.75 0 1 1-1.06 1.06L2.44 8 9.97.47a.75.75 0 0 1 1.06 0z"/></svg>
+          </button>
+          <button class="icon-circle-btn" id="btn-nav-forward" title="Go forward" aria-label="Forward">
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M4.97.47a.75.75 0 0 0 0 1.06L11.44 8l-6.47 6.47a.75.75 0 1 0 1.06 1.06L13.56 8 6.03.47a.75.75 0 0 0-1.06 0z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-center">
+        <button class="home-circle-btn active" id="btn-home" title="Home" aria-label="Home">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <path fill="currentColor" d="M13.5 1.515a3 3 0 0 0-3 0L3 5.845a2 2 0 0 0-1 1.732V21a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6h4v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V7.577a2 2 0 0 0-1-1.732l-7.5-4.33z"/>
+          </svg>
+        </button>
+
+        <div class="global-search-pill" id="global-search-wrap">
+          <svg viewBox="0 0 24 24" width="20" height="20" class="search-icon">
+            <path fill="currentColor" d="M10.533 1.27893C5.35215 1.27893 1.12598 5.41887 1.12598 10.5579C1.12598 15.697 5.35215 19.8369 10.533 19.8369C12.767 19.8369 14.8235 19.0671 16.4402 17.7794L20.7929 22.132C21.1834 22.5226 21.8166 22.5226 22.2071 22.132C22.5976 21.7415 22.5976 21.1083 22.2071 20.7178L17.8634 16.3741C19.1616 14.7849 19.94 12.7634 19.94 10.5579C19.94 5.41887 15.7138 1.27893 10.533 1.27893ZM3.12598 10.5579C3.12598 6.55226 6.42768 3.27893 10.533 3.27893C14.6383 3.27893 17.94 6.55226 17.94 10.5579C17.94 14.5636 14.6383 17.8369 10.533 17.8369C6.42768 17.8369 3.12598 14.5636 3.12598 10.5579Z"/>
+          </svg>
+          <input type="text" id="global-search-input" placeholder="What do you want to play?" autocomplete="off" />
+          <button class="search-clear-btn hidden" id="btn-search-clear" title="Clear search">&times;</button>
+          <span class="search-divider"></span>
+          <button class="search-browse-btn" id="btn-open-search" title="Browse & Search Algorithms">
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path fill="currentColor" d="M4 2a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4H4V2zM1.513 9.37A1 1 0 0 1 2.291 9H21.71a1 1 0 0 1 .978 1.208l-2.17 10.208A2 2 0 0 1 18.562 22H5.438a2 2 0 0 1-1.956-1.584l-2.17-10.208a1 1 0 0 1 .201-.837zM12 17.834c1.933 0 3.5-1.044 3.5-2.333 0-1.289-1.567-2.333-3.5-2.333S8.5 14.212 8.5 15.5c0 1.289 1.567 2.334 3.5 2.334z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="premium-badge" title="Spotify Premium Account Active – Lossless Audio, Unlimited Skips, Priority Queue & Full DSA Controls">
+          <svg viewBox="0 0 16 16" width="13" height="13"><path fill="currentColor" d="M8 .75l2.24 4.54 5.01.73-3.62 3.53.85 4.99L8 12.18l-4.48 2.36.85-4.99L.75 6.02l5.01-.73L8 .75z"/></svg>
+          <span>Premium</span>
+        </div>
+
+        <button class="top-action-btn" id="btn-undo-top" title="Undo last playlist or queue edit (Stack)">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M3.5 7.5H10a3.5 3.5 0 1 1 0 7H6.5a.75.75 0 0 1 0-1.5H10a2 2 0 1 0 0-4H3.5l2.22 2.22a.75.75 0 1 1-1.06 1.06L1.19 8.78a.75.75 0 0 1 0-1.06l3.47-3.47a.75.75 0 0 1 1.06 1.06L3.5 7.5z"/></svg>
+          <span class="badge-count hidden" id="undo-count-badge">0</span>
+        </button>
+
+        <button class="top-action-btn" id="btn-add-song-top" title="Add Song / Upload Local Audio">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v5h5a.75.75 0 0 1 0 1.5h-5v5a.75.75 0 0 1-1.5 0v-5h-5a.75.75 0 0 1 0-1.5h5v-5A.75.75 0 0 1 8 1.5z"/></svg>
+        </button>
+
+        <div class="profile-wrap">
+          <button class="profile-btn" id="btn-profile-menu" title="Premium Account & File Persistence">
+            <span class="profile-avatar">A</span>
+          </button>
+          <div class="dropdown-menu hidden" id="profile-dropdown">
+            <div class="dropdown-header">
+              <div class="dropdown-user">Abdullah &amp; Team</div>
+              <div class="dropdown-plan"><span class="dot-green"></span> Spotify Premium • SoundSpace</div>
+            </div>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" id="menu-open-dsa">DSA Structure Inspector</button>
+            <button class="dropdown-item" id="menu-open-bench">Sort &amp; Search Benchmarks</button>
+            <div class="dropdown-sep"></div>
+            <button class="dropdown-item" id="menu-save-disk">Save State to Disk</button>
+            <button class="dropdown-item" id="menu-reload-disk">Reload State from Disk</button>
+            <button class="dropdown-item danger" id="menu-reset-demo">Reset Demo Library</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN 3-PANEL BENTO WORKSPACE ==================== -->
+    <div class="workspace">
+      <!-- LEFT SIDEBAR: YOUR LIBRARY -->
+      <aside class="left-sidebar" id="left-sidebar">
+        <div class="sidebar-header">
+          <button class="sidebar-title-btn" id="btn-library-view">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <path fill="currentColor" d="M3 22a1 1 0 0 1-1-1V3a1 1 0 0 1 2 0v18a1 1 0 0 1-1 1zM15.5 2.134A1 1 0 0 0 14 3v18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6.464a1 1 0 0 0-.5-.866l-6-3.464zM9 2a1 1 0 0 0-1 1v18a1 1 0 1 0 2 0V3a1 1 0 0 0-1-1z"/>
+            </svg>
+            <span>Your Library</span>
+          </button>
+          <div class="sidebar-header-actions">
+            <button class="create-pill-btn" id="btn-create-playlist" title="Create new playlist (Doubly Linked List)">
+              <svg viewBox="0 0 16 16" width="14" height="14"><path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v5h5a.75.75 0 0 1 0 1.5h-5v5a.75.75 0 0 1-1.5 0v-5h-5a.75.75 0 0 1 0-1.5h5v-5A.75.75 0 0 1 8 1.5z"/></svg>
+              <span>Create</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-chips" id="sidebar-chips">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="playlists">Playlists</button>
+          <button class="chip" data-filter="dsa">DSA Tools</button>
+        </div>
+
+        <div class="sidebar-list" id="sidebar-list">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+      </aside>
+
+      <!-- CENTER MAIN STAGE -->
+      <main class="main-stage" id="main-stage">
+        <div class="stage-gradient" id="stage-gradient"></div>
+        <div class="stage-scroll" id="stage-scroll">
+          <div id="main-view-content">
+            <!-- Dynamically rendered view: Home, Library, Liked, Playlist, Search, DSA Inspector, Benchmarks -->
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT PANEL: NOW PLAYING / QUEUE / HISTORY -->
+      <aside class="right-panel" id="right-panel">
+        <div class="right-panel-header">
+          <div class="right-tabs">
+            <button class="right-tab active" data-rtab="now-playing">Now Playing</button>
+            <button class="right-tab" data-rtab="queue">Queue</button>
+            <button class="right-tab" data-rtab="history">History</button>
+          </div>
+          <button class="icon-ghost-btn" id="btn-close-right" title="Close panel">&times;</button>
+        </div>
+        <div class="right-panel-body" id="right-panel-body">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==================== BOTTOM NOW PLAYING BAR ==================== -->
+    <footer class="player-bar">
+      <!-- Track Info -->
+      <div class="player-left">
+        <div class="np-thumb" id="np-thumb"></div>
+        <div class="np-meta">
+          <div class="np-title-row">
+            <span class="np-title" id="np-title">No Track Selected</span>
+            <span class="mode-pill hidden" id="np-mode-pill">AUDIO</span>
+          </div>
+          <div class="np-artist" id="np-artist">Select a song to start listening</div>
+        </div>
+        <button class="icon-ghost-btn like-btn" id="btn-np-like" title="Save to Liked Songs">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8z"/><path fill="currentColor" d="M11.75 8a.75.75 0 0 1-.75.75H8.75V11a.75.75 0 0 1-1.5 0V8.75H5a.75.75 0 0 1 0-1.5h2.25V5a.75.75 0 0 1 1.5 0v2.25H11a.75.75 0 0 1 .75.75z"/></svg>
+        </button>
+      </div>
+
+      <!-- Playback Controls & Scrubber -->
+      <div class="player-center">
+        <div class="transport-row">
+          <button class="transport-btn" id="btn-shuffle" title="Shuffle">
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M13.151.922a.75.75 0 1 0-1.06 1.06L13.109 3H11.16a3.75 3.75 0 0 0-2.873 1.34l-6.173 7.356A2.25 2.25 0 0 1 .39 12.5H0V14h.391a3.75 3.75 0 0 0 2.873-1.34l6.173-7.356a2.25 2.25 0 0 1 1.724-.804h1.947l-1.017 1.018a.75.75 0 0 0 1.06 1.06L15.98 3.75 13.15.922zM.391 3.5H0V2h.391c1.109 0 2.16.49 2.873 1.34L4.89 5.277l-.979 1.167-1.796-2.14A2.25 2.25 0 0 0 .39 3.5z"/><path fill="currentColor" d="m7.5 10.723.98-1.167.957 1.14a2.25 2.25 0 0 0 1.724.804h1.947l-1.017-1.018a.75.75 0 1 1 1.06-1.06l2.829 2.828-2.829 2.828a.75.75 0 1 1-1.06-1.06L13.109 13H11.16a3.75 3.75 0 0 1-2.873-1.34l-.787-.938z"/></svg>
+          </button>
+
+          <button class="transport-btn" id="btn-prev" title="Previous (Pop History Stack)">
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M3.3 1a.7.7 0 0 1 .7.7v5.15l9.95-5.744a.7.7 0 0 1 1.05.606v12.575a.7.7 0 0 1-1.05.607L4 9.149V14.3a.7.7 0 0 1-.7.7H1.7a.7.7 0 0 1-.7-.7V1.7a.7.7 0 0 1 .7-.7h1.6z"/></svg>
+          </button>
+
+          <button class="play-pause-btn" id="btn-play-pause" title="Play / Pause">
+            <svg viewBox="0 0 16 16" width="16" height="16" id="play-pause-icon">
+              <path fill="currentColor" d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z"/>
+            </svg>
+          </button>
+
+          <button class="transport-btn" id="btn-next" title="Next (Priority Heap -> Queue -> Repeat Ring)">
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M12.7 1a.7.7 0 0 0-.7.7v5.15L2.05 1.107A.7.7 0 0 0 1 1.712v12.575a.7.7 0 0 0 1.05.607L12 9.149V14.3a.7.7 0 0 0 .7.7h1.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-1.6z"/></svg>
+          </button>
+
+          <button class="transport-btn" id="btn-repeat" title="Repeat (Circular Linked List for Repeat-All)">
+            <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M0 4.75A3.75 3.75 0 0 1 3.75 1h8.5A3.75 3.75 0 0 1 16 4.75v5a3.75 3.75 0 0 1-3.75 3.75H9.81l1.018 1.018a.75.75 0 1 1-1.06 1.06L6.939 12.75l2.829-2.828a.75.75 0 1 1 1.06 1.06L9.811 12h2.439a2.25 2.25 0 0 0 2.25-2.25v-5a2.25 2.25 0 0 0-2.25-2.25h-8.5A2.25 2.25 0 0 0 1.5 4.75v5A2.25 2.25 0 0 0 3.75 12H5v1.5H3.75A3.75 3.75 0 0 1 0 9.75v-5z"/></svg>
+            <span class="repeat-one-badge hidden" id="repeat-one-badge">1</span>
+          </button>
+        </div>
+
+        <div class="progress-row">
+          <span class="time-label" id="time-current">0:00</span>
+          <div class="range-wrap" id="progress-wrap">
+            <div class="range-bg">
+              <div class="range-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+            <input type="range" id="progress-slider" min="0" max="100" step="0.1" value="0" aria-label="Seek track" />
+          </div>
+          <span class="time-label" id="time-total">0:00</span>
+        </div>
+      </div>
+
+      <!-- Right Utility Controls -->
+      <div class="player-right">
+        <button class="util-btn active" id="btn-toggle-np" title="Now Playing View">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M11.196 8 6 5v6l5.196-3z"/><path fill="currentColor" d="M15.002 1.75A1.75 1.75 0 0 0 13.252 0h-10.5a1.75 1.75 0 0 0-1.75 1.75v12.5c0 .966.783 1.75 1.75 1.75h10.5a1.75 1.75 0 0 0 1.75-1.75V1.75zm-1.75-.25a.25.25 0 0 1 .25.25v12.5a.25.25 0 0 1-.25.25h-10.5a.25.25 0 0 1-.25-.25V1.75a.25.25 0 0 1 .25-.25h10.5z"/></svg>
+        </button>
+
+        <button class="util-btn" id="btn-toggle-queue" title="Queue & Priority Heap">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M15 15H1v-1.5h14V15zm0-4.5H1V9h14v1.5zm-14-7A2.5 2.5 0 0 1 3.5 1h9a2.5 2.5 0 0 1 0 5h-9A2.5 2.5 0 0 1 1 3.5zm2.5-1a1 1 0 0 0 0 2h9a1 1 0 1 0 0-2h-9z"/></svg>
+          <span class="mini-pill hidden" id="queue-count-pill">0</span>
+        </button>
+
+        <button class="util-btn" id="btn-open-dsa-bar" title="Live DSA Inspector">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.25 5.4v2.35H3.75v2.85h1.5V9.25h5.5v1.35h1.5V7.75h-3.5V5.4h-1.5z"/></svg>
+        </button>
+
+        <button class="util-btn" id="btn-open-bench-bar" title="Sorting & Searching Benchmarks">
+          <svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M1 14V2h1.5v10.5H15V14H1zm3-3V7h2v4H4zm3.5 0V4.5h2V11h-2zm3.5 0V2.5h2V11h-2z"/></svg>
+        </button>
+
+        <div class="volume-control">
+          <button class="util-btn" id="btn-mute" title="Mute / Unmute">
+            <svg viewBox="0 0 16 16" width="16" height="16" id="volume-icon"><path fill="currentColor" d="M9.741.85a.75.75 0 0 1 .375.65v13a.75.75 0 0 1-1.125.65l-6.925-4a3.642 3.642 0 0 1-1.33-4.967 3.639 3.639 0 0 1 1.33-1.332l6.925-4a.75.75 0 0 1 .75 0zm-6.924 5.3a2.139 2.139 0 0 0 0 3.7l5.8 3.35V2.8l-5.8 3.35zm8.683 4.29V5.56a2.75 2.75 0 0 1 0 4.88z"/><path fill="currentColor" d="M11.5 13.614a5.752 5.752 0 0 0 0-11.228v1.55a4.252 4.252 0 0 1 0 8.127v1.55z"/></svg>
+          </button>
+          <div class="range-wrap volume-range-wrap">
+            <div class="range-bg">
+              <div class="range-fill" id="volume-fill" style="width: 80%"></div>
+            </div>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hidden HTML5 Audio Element for Real Local Audio Playback -->
+  <audio id="audio-element" preload="metadata"></audio>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Add Song Modal -->
+  <div class="modal-backdrop hidden" id="modal-add-song">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add Song to Library</h2>
+        <button class="icon-ghost-btn modal-close" data-close="modal-add-song">&times;</button>
+      </div>
+      <form id="form-add-song" class="modal-form">
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Song Title *</span>
+            <input type="text" name="title" required placeholder="e.g. Midnight City" />
+          </label>
+          <label class="form-field">
+            <span>Artist *</span>
+            <input type="text" name="artist" required placeholder="e.g. M83" />
+          </label>
+          <label class="form-field">
+            <span>Album</span>
+            <input type="text" name="album" placeholder="e.g. Hurry Up, We're Dreaming" />
+          </label>
+          <label class="form-field">
+            <span>Genre</span>
+            <select name="genre">
+              <option value="Pop">Pop</option>
+              <option value="Electronic">Electronic</option>
+              <option value="Lo-Fi">Lo-Fi</option>
+              <option value="Hip-Hop">Hip-Hop</option>
+              <option value="Rock">Rock</option>
+              <option value="Jazz">Jazz</option>
+              <option value="Indie">Indie</option>
+              <option value="Classical">Classical</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>Duration (seconds)</span>
+            <input type="number" name="durationSec" min="5" max="3600" value="195" id="input-song-duration" />
+          </label>
+          <label class="form-field">
+            <span>Cover Accent Color</span>
+            <input type="color" name="coverColor" value="#1db954" class="color-picker" />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Attach Local Audio File (Optional .mp3 / .wav / .ogg — leaves blank for Simulated Playback)</span>
+          <input type="file" id="input-audio-file" accept=".mp3,.wav,.ogg,.m4a,audio/*" class="file-input" />
+          <small class="field-hint" id="audio-upload-hint">If omitted, SoundSpace seamlessly plays with the built-in simulated playback timer.</small>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary modal-close" data-close="modal-add-song">Cancel</button>
+          <button type="submit" class="btn-spotify-green" id="btn-submit-song">Add to Library</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Playlist Modal -->
+  <div class="modal-backdrop hidden" id="modal-create-playlist">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>Create Playlist</h2>
+        <button class="icon-ghost-btn modal-close" data-close="modal-create-playlist">&times;</button>
+      </div>
+      <form id="form-create-playlist" class="modal-form">
+        <label class="form-field">
+          <span>Playlist Name *</span>
+          <input type="text" name="name" required placeholder="e.g. Late Night Synth" />
+        </label>
+        <label class="form-field">
+          <span>Description</span>
+          <input type="text" name="description" placeholder="Backed by manual C++ Doubly Linked List" />
+        </label>
+        <label class="form-field">
+          <span>Header Gradient Color</span>
+          <div class="swatch-row" id="playlist-color-swatches">
+            <button type="button" class="swatch active" data-color="#5038a0" style="background:#5038a0"></button>
+            <button type="button" class="swatch" data-color="#1db954" style="background:#1db954"></button>
+            <button type="button" class="swatch" data-color="#e8115b" style="background:#e8115b"></button>
+            <button type="button" class="swatch" data-color="#1e3264" style="background:#1e3264"></button>
+            <button type="button" class="swatch" data-color="#006450" style="background:#006450"></button>
+            <button type="button" class="swatch" data-color="#d84000" style="background:#d84000"></button>
+            <button type="button" class="swatch" data-color="#b02897" style="background:#b02897"></button>
+          </div>
+          <input type="hidden" name="accentColor" value="#5038a0" id="input-playlist-color" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary modal-close" data-close="modal-create-playlist">Cancel</button>
+          <button type="submit" class="btn-spotify-green">Create Playlist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Song to Playlist / Priority Context Popover -->
+  <div class="context-popover hidden" id="context-popover"></div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

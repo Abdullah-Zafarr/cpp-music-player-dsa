@@ -1,0 +1,20 @@
+# Environment and secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Compiled binaries and object files
+*.exe
+*.o
+*.obj
+*.out
+*.pdb
+*.ilk
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,5 @@
+# SOUNDSPACE_PLAYLISTS_V1
+1|Midnight Drive|Synth-heavy late night cruisers and neon beats.|#5038a0|1,4,5,6,13
+2|Deep Focus Coding|Calm lo-fi, ambient chords, and classical flow for DSA sessions.|#006450|2,3,7,12,17
+3|Top Hits 2026|High-energy essentials across pop, hip-hop, and rock.|#e8115b|4,8,9,15,16
+4|Late Night Jazz & Indie|Warm acoustic textures and smoky blue notes.|#1e3264|10,11,14,18
