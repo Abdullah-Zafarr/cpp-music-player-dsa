@@ -2019,7 +2019,6 @@
         <div class="np-card-box">
           <div class="np-card-box-title">
             <span>Premium Playback Engine</span>
-            <span class="mode-pill ${curr.hasAudio ? 'audio' : 'sim'}">${curr.hasAudio ? 'LOSSLESS AUDIO' : 'SIMULATED'}</span>
           </div>
           <div class="np-credit-row"><span class="np-credit-key">Served via DSA</span><span style="color:var(--spotify-green);font-weight:700;">${esc(sourceLabel(pb.lastSource))}</span></div>
           <div class="np-credit-row"><span class="np-credit-key">Album</span><span>${esc(curr.album)}</span></div>
