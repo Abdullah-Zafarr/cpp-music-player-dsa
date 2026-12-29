@@ -14,7 +14,7 @@ struct Song {
     std::string genre;
     int durationSec;
     std::string audioFile;   // Filename inside data/audio/ (empty => check streamUrl or simulated)
-    std::string streamUrl;   // External stream URL (iTunes preview / Audius stream)
+    std::string streamUrl;   // External stream URL (YouTube Music / Audius full stream)
     std::string artworkUrl;  // External album cover art URL
     std::string coverColor;  // Hex color accent for album artwork gradient
     bool liked;

@@ -105,6 +105,10 @@ public:
                     const std::string& genre,
                     int durationSec,
                     const std::string& audioFile);
+    bool upgradeSongStream(int songId,
+                           const std::string& streamUrl,
+                           const std::string& artworkUrl = "",
+                           int durationSec = 0);
     bool removeSong(int songId);
     bool toggleLikeSong(int songId);
     const Song* getSongById(int songId) const;

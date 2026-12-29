@@ -18,3 +18,8 @@
 Thumbs.db
 .vscode/
 .idea/
+
+# Temporary scratch, test outputs, and Office lock files
+temp/
+data_test_tmp/
+~$*

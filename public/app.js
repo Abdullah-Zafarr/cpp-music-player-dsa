@@ -30,21 +30,30 @@
     searchField: 'all',      // all | title | artist | album | genre
     searchResults: null,
     lastSearchStats: null,
+    searchTab: 'all',        // all | songs | artists | albums | local
+    dsaDrawerOpen: false,
+    searchDropdownOpen: false,
+    searchDropdownActiveIdx: -1,
+    recentSearches: [],
 
     // DSA & Benchmarks cache
     dsaInspect: null,
     benchData: null,
     benchRunning: false,
 
-    // Online Catalog (iTunes Search + Audius Public API - zero API keys needed)
+    // Online Catalog (YouTube Music + Audius - full-length streaming, zero API keys needed)
     onlineFeed: { trending: [], recommended: [], loading: false, loaded: false },
     onlineSearch: { query: '', filter: 'all', results: [], loading: false },
 
-    // Playback runtime (Real Audio + Simulated Fallback)
+    // Playback runtime (Real Audio + YouTube Full Stream + Simulated Fallback)
     loadedSongId: null,
     loadedAudioUrl: '',
     simElapsed: 0,
     simTimer: null,
+    ytPlayer: null,
+    ytReady: false,
+    ytPending: null,
+    ytTimer: null,
     isSeeking: false,
     volume: 0.8,
     muted: false
@@ -134,48 +143,71 @@
     }
   }
 
-  // Generate crisp Spotify-style album cover (real artwork URL if available, else SVG gradient)
+  // Generate crisp Spotify-style album cover (real artwork URL if available, else SVG vinyl emblem)
   function coverSvg(color, title, size = '100%', artworkUrl = '') {
-    if (artworkUrl) {
-      return `<img src="${esc(artworkUrl)}" alt="${esc(title)}" class="cover-img" loading="lazy" />`;
-    }
     const c = color || '#1db954';
-    const initials = (title || 'SS')
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(w => w[0] || '')
-      .join('')
-      .toUpperCase();
+    if (artworkUrl) {
+      return `<img src="${esc(artworkUrl)}" alt="${esc(title)}" class="cover-img" loading="lazy" style="background:linear-gradient(135deg, ${esc(c)}, #111111);" onerror="this.onerror=null;this.style.display='none';" />`;
+    }
+    const gradId = `g_${esc(c.replace(/[^a-zA-Z0-9]/g, ''))}_${esc((title || 'ss').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8))}`;
     return `
       <svg viewBox="0 0 120 120" width="${size}" height="${size}" style="display:block;width:100%;height:100%">
         <defs>
-          <linearGradient id="g_${esc(c.replace('#',''))}" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="${esc(c)}" />
             <stop offset="100%" stop-color="#111111" />
           </linearGradient>
         </defs>
-        <rect width="120" height="120" fill="url(#g_${esc(c.replace('#',''))})" />
-        <circle cx="96" cy="24" r="36" fill="rgba(255,255,255,0.09)" />
-        <circle cx="20" cy="108" r="42" fill="rgba(0,0,0,0.22)" />
-        <text x="60" y="70" text-anchor="middle" fill="rgba(255,255,255,0.92)" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="36">${esc(initials)}</text>
+        <rect width="120" height="120" fill="url(#${gradId})" />
+        <circle cx="60" cy="60" r="38" fill="#121212" />
+        <circle cx="60" cy="60" r="34" fill="none" stroke="${esc(c)}" stroke-opacity="0.35" stroke-width="1.5" />
+        <circle cx="60" cy="60" r="24" fill="none" stroke="${esc(c)}" stroke-opacity="0.25" stroke-width="1" />
+        <circle cx="60" cy="60" r="14" fill="${esc(c)}" />
+        <path fill="#111111" d="M62 49v13.2a4.2 4.2 0 1 1-2.6-3.9V46h9v3.6h-6.4z" transform="translate(-3, 2) scale(0.95)" />
       </svg>
     `;
   }
 
   function playlistMosaicHtml(pl) {
-    const colors = [];
-    for (const id of pl.trackIds || []) {
-      const s = songById(id);
-      if (s) colors.push(s.coverColor);
-      if (colors.length >= 4) break;
-    }
-    if (colors.length === 0) {
+    const songs = (pl.trackIds || []).map(id => songById(id)).filter(Boolean);
+    if (songs.length === 0) {
       return coverSvg(pl.accentColor, pl.name);
     }
-    while (colors.length < 4) colors.push(pl.accentColor || '#5038a0');
+    if (songs.length === 1) {
+      return coverSvg(songs[0].coverColor, songs[0].title, '100%', songs[0].artworkUrl);
+    }
+    const seenArt = new Set();
+    const withArt = [];
+    for (const s of songs) {
+      if (s.artworkUrl && !seenArt.has(s.artworkUrl)) {
+        seenArt.add(s.artworkUrl);
+        withArt.push(s);
+      }
+    }
+    const cells = [];
+    for (const s of withArt) {
+      cells.push(s);
+      if (cells.length >= 4) break;
+    }
+    if (cells.length < 4 && withArt.length > 0) {
+      let i = 0;
+      while (cells.length < 4) {
+        cells.push(withArt[i % withArt.length]);
+        i++;
+      }
+    } else if (cells.length < 4) {
+      let i = 0;
+      while (cells.length < 4) {
+        cells.push(songs[i % songs.length]);
+        i++;
+      }
+    }
     return `
       <div class="mosaic-2x2">
-        ${colors.map((c, idx) => `<div class="mosaic-cell" style="background:linear-gradient(135deg, ${esc(c)}, #121212 ${80 + idx * 5}%)"></div>`).join('')}
+        ${cells.map(cell => cell.artworkUrl
+          ? `<div class="mosaic-cell" style="background:linear-gradient(135deg, ${esc(cell.coverColor || pl.accentColor || '#5038a0')}, #121212);"><img src="${esc(cell.artworkUrl)}" alt="${esc(cell.title)}" class="cover-img" loading="lazy" onerror="this.onerror=null;this.style.display='none';" /></div>`
+          : `<div class="mosaic-cell">${coverSvg(cell.coverColor || pl.accentColor, cell.title, '100%', '')}</div>`
+        ).join('')}
       </div>
     `;
   }
@@ -185,12 +217,134 @@
   const CHECK_FILLED_SVG = `<svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm11.748-1.97a.75.75 0 0 0-1.06-1.06l-4.47 4.47-1.405-1.406a.75.75 0 1 0-1.061 1.06l2.466 2.467 5.53-5.53z"/></svg>`;
   const PLUS_CIRCLE_SVG = `<svg viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8z"/><path fill="currentColor" d="M11.75 8a.75.75 0 0 1-.75.75H8.75V11a.75.75 0 0 1-1.5 0V8.75H5a.75.75 0 0 1 0-1.5h2.25V5a.75.75 0 0 1 1.5 0v2.25H11a.75.75 0 0 1 .75.75z"/></svg>`;
 
-  // ==================== HYBRID PLAYBACK (REAL AUDIO + SIMULATED FALLBACK) ====================
+  // ==================== HYBRID PLAYBACK (REAL AUDIO + YOUTUBE FULL STREAM + SIMULATED FALLBACK) ====================
+  function isYtUrl(url) {
+    return typeof url === 'string' && url.startsWith('yt:');
+  }
+
+  function getYtVideoId(url) {
+    return isYtUrl(url) ? url.slice(3) : '';
+  }
+
   function stopSimTimer() {
     if (state.simTimer) {
       clearInterval(state.simTimer);
       state.simTimer = null;
     }
+  }
+
+  function stopYtTimer() {
+    if (state.ytTimer) {
+      clearInterval(state.ytTimer);
+      state.ytTimer = null;
+    }
+  }
+
+  function stopYtPlayback() {
+    stopYtTimer();
+    state.ytPending = null;
+    if (state.ytReady && state.ytPlayer && typeof state.ytPlayer.pauseVideo === 'function') {
+      try {
+        state.ytPlayer.pauseVideo();
+      } catch (err) {
+        // Ignore player teardown / state errors
+      }
+    }
+  }
+
+  function startYtTimer() {
+    if (state.ytTimer) return;
+    state.ytTimer = setInterval(() => {
+      const curSong = state.data?.playback?.currentSong;
+      if (!curSong || !state.data?.playback?.isPlaying || !isYtUrl(curSong.audioUrl) || !state.ytReady || !state.ytPlayer) {
+        stopYtTimer();
+        return;
+      }
+      try {
+        const cur = Number(state.ytPlayer.getCurrentTime()) || 0;
+        const dur = Number(state.ytPlayer.getDuration()) || 0;
+        const total = dur > 0 ? dur : curSong.durationSec;
+        updateProgressUI(cur, total);
+      } catch (err) {
+        // Ignore transient iframe read errors
+      }
+    }, 250);
+  }
+
+  function applyYtPending() {
+    if (!state.ytReady || !state.ytPlayer || !state.ytPending) return;
+    const pending = state.ytPending;
+    state.ytPending = null;
+    try {
+      state.ytPlayer.setVolume(state.muted ? 0 : Math.round(state.volume * 100));
+      if (pending.isPlaying) {
+        state.ytPlayer.loadVideoById(pending.videoId, 0);
+        startYtTimer();
+      } else {
+        state.ytPlayer.cueVideoById(pending.videoId, 0);
+        stopYtTimer();
+      }
+    } catch (err) {
+      console.warn('YouTube playback error:', err);
+    }
+  }
+
+  function initYtPlayer() {
+    if (state.ytPlayer || !window.YT || !window.YT.Player) return;
+    const host = document.getElementById('yt-player-host');
+    if (!host) return;
+    state.ytPlayer = new window.YT.Player('yt-player-host', {
+      width: '200',
+      height: '200',
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        modestbranding: 1,
+        rel: 0,
+        origin: window.location.origin
+      },
+      events: {
+        onReady: () => {
+          state.ytReady = true;
+          try {
+            state.ytPlayer.setVolume(state.muted ? 0 : Math.round(state.volume * 100));
+          } catch (err) {
+            // Ignore volume sync errors
+          }
+          if (state.ytPending) {
+            applyYtPending();
+          } else {
+            syncAudioPlayback();
+          }
+        },
+        onStateChange: (ev) => {
+          if (!ev || !window.YT || !window.YT.PlayerState) return;
+          if (ev.data === window.YT.PlayerState.ENDED) {
+            stopYtTimer();
+            handleTrackEnded();
+          } else if (ev.data === window.YT.PlayerState.PLAYING) {
+            const curSong = state.data?.playback?.currentSong;
+            if (curSong && isYtUrl(curSong.audioUrl)) {
+              startYtTimer();
+            }
+          } else if (ev.data === window.YT.PlayerState.PAUSED) {
+            stopYtTimer();
+          }
+        },
+        onError: (ev) => {
+          stopYtTimer();
+          const code = ev && ev.data !== undefined ? ev.data : 'unknown';
+          showToast(`Could not stream this track (YouTube error ${code}) — try another result`);
+        }
+      }
+    });
+  }
+
+  window.onYouTubeIframeAPIReady = initYtPlayer;
+  if (window.YT && window.YT.Player) {
+    initYtPlayer();
   }
 
   function updateProgressUI(currentSec, totalSec) {
@@ -211,6 +365,7 @@
 
     if (!song) {
       stopSimTimer();
+      stopYtPlayback();
       audioEl.pause();
       state.loadedSongId = null;
       state.loadedAudioUrl = '';
@@ -220,6 +375,58 @@
     }
 
     const trackChanged = state.loadedSongId !== song.id || state.loadedAudioUrl !== (song.audioUrl || '');
+
+    // 1. YouTube Music full-length stream (yt:<videoId>)
+    if (song.hasAudio && isYtUrl(song.audioUrl)) {
+      stopSimTimer();
+      audioEl.pause();
+      const videoId = getYtVideoId(song.audioUrl);
+      const vol = state.muted ? 0 : Math.round(state.volume * 100);
+
+      if (trackChanged) {
+        state.loadedSongId = song.id;
+        state.loadedAudioUrl = song.audioUrl;
+        state.simElapsed = 0;
+        stopYtTimer();
+        updateProgressUI(0, song.durationSec);
+
+        if (state.ytReady && state.ytPlayer) {
+          try {
+            state.ytPlayer.setVolume(vol);
+            if (pb.isPlaying) {
+              state.ytPlayer.loadVideoById(videoId, 0);
+              startYtTimer();
+            } else {
+              state.ytPlayer.cueVideoById(videoId, 0);
+            }
+          } catch (err) {
+            console.warn('YouTube load error:', err);
+          }
+        } else {
+          state.ytPending = { videoId, isPlaying: !!pb.isPlaying };
+        }
+      } else if (state.ytReady && state.ytPlayer) {
+        try {
+          state.ytPlayer.setVolume(vol);
+          if (pb.isPlaying) {
+            state.ytPlayer.playVideo();
+            startYtTimer();
+          } else {
+            state.ytPlayer.pauseVideo();
+            stopYtTimer();
+          }
+        } catch (err) {
+          console.warn('YouTube state error:', err);
+        }
+      } else {
+        state.ytPending = { videoId, isPlaying: !!pb.isPlaying };
+      }
+      return;
+    }
+
+    // Switching away from YouTube stream
+    stopYtPlayback();
+
     if (trackChanged) {
       state.loadedSongId = song.id;
       state.loadedAudioUrl = song.audioUrl || '';
@@ -238,6 +445,7 @@
       updateProgressUI(0, song.durationSec);
     }
 
+    // 2. Direct HTML5 audio stream / local file
     if (song.hasAudio && song.audioUrl) {
       stopSimTimer();
       audioEl.volume = state.muted ? 0 : state.volume;
@@ -252,7 +460,7 @@
         audioEl.pause();
       }
     } else {
-      // Simulated playback timer for metadata-only tracks
+      // 3. Simulated playback timer for metadata-only tracks
       audioEl.pause();
       if (pb.isPlaying) {
         if (!state.simTimer) {
@@ -291,7 +499,7 @@
 
   audioEl.addEventListener('timeupdate', () => {
     const song = state.data?.playback?.currentSong;
-    if (!song || !song.hasAudio) return;
+    if (!song || !song.hasAudio || isYtUrl(song.audioUrl)) return;
     const total = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : song.durationSec;
     updateProgressUI(audioEl.currentTime, total);
   });
@@ -347,6 +555,8 @@
     document.getElementById('btn-nav-back').disabled = state.navIndex <= 0;
     document.getElementById('btn-nav-forward').disabled = state.navIndex >= state.navHistory.length - 1;
     document.getElementById('btn-home').classList.toggle('active', state.view === 'home');
+    const browseBtn = document.getElementById('btn-open-search');
+    if (browseBtn) browseBtn.classList.toggle('active', state.view === 'search');
   }
 
   // ==================== RENDERERS ====================
@@ -793,24 +1003,335 @@
     `;
   }
 
-  function buildSearchView() {
-    const genres = [
-      { name: 'Pop', color: '#e8115b' },
-      { name: 'Electronic', color: '#1e3264' },
-      { name: 'Lo-Fi', color: '#006450' },
-      { name: 'Hip-Hop', color: '#ba5d07' },
-      { name: 'Rock', color: '#e13300' },
-      { name: 'Jazz', color: '#0d73ec' },
-      { name: 'Indie', color: '#27856a' },
-      { name: 'Classical', color: '#8d67ab' }
-    ];
+  // ==================== RECENT SEARCHES & SPOTIFY SEARCH ====================
+  const RECENT_SEARCHES_KEY = 'soundspace_recent_searches_v1';
+  const MAX_RECENT_SEARCHES = 10;
 
-    const hasQuery = state.searchQuery.trim().length > 0;
-    const results = state.searchResults || [];
-    const topHit = results[0] || null;
+  function loadRecentSearches() {
+    try {
+      const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.recentSearches = Array.isArray(parsed) ? parsed.slice(0, MAX_RECENT_SEARCHES) : [];
+    } catch (_) {
+      state.recentSearches = [];
+    }
+  }
 
+  function saveRecentSearches() {
+    try {
+      localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(state.recentSearches));
+    } catch (_) {
+      // Ignore storage quota errors
+    }
+  }
+
+  function addRecentSearch(entry) {
+    if (!entry || !entry.id || !entry.title) return;
+    const clean = {
+      id: String(entry.id),
+      type: entry.type || 'song',
+      title: String(entry.title),
+      subtitle: entry.subtitle ? String(entry.subtitle) : '',
+      artworkUrl: entry.artworkUrl || '',
+      coverColor: entry.coverColor || '#1db954',
+      songId: entry.songId || null,
+      onlineTrack: entry.onlineTrack || null,
+      query: entry.query || '',
+      ts: Date.now()
+    };
+    state.recentSearches = [
+      clean,
+      ...state.recentSearches.filter(item => item.id !== clean.id)
+    ].slice(0, MAX_RECENT_SEARCHES);
+    saveRecentSearches();
+    if (state.searchDropdownOpen) renderSearchDropdown();
+  }
+
+  function removeRecentSearch(id) {
+    state.recentSearches = state.recentSearches.filter(item => item.id !== id);
+    saveRecentSearches();
+    if (state.searchDropdownActiveIdx >= state.recentSearches.length) {
+      state.searchDropdownActiveIdx = state.recentSearches.length - 1;
+    }
+    if (state.searchDropdownOpen) renderSearchDropdown();
+    if (state.view === 'search' && !state.searchQuery.trim()) renderMainStage();
+  }
+
+  function clearRecentSearches() {
+    state.recentSearches = [];
+    state.searchDropdownActiveIdx = -1;
+    saveRecentSearches();
+    if (state.searchDropdownOpen) renderSearchDropdown();
+    if (state.view === 'search' && !state.searchQuery.trim()) renderMainStage();
+  }
+
+  function recentEntryFromLocalSong(song) {
+    return {
+      id: `local_${song.id}`,
+      type: 'song',
+      title: song.title,
+      subtitle: `Song • ${song.artist}`,
+      artworkUrl: song.artworkUrl || '',
+      coverColor: song.coverColor || '#ff7a18',
+      songId: song.id,
+      onlineTrack: null,
+      query: song.title
+    };
+  }
+
+  function recentEntryFromOnlineTrack(track) {
+    return {
+      id: track.uid || `online_${track.title}_${track.artist}`,
+      type: 'song',
+      title: track.title,
+      subtitle: `Song • ${track.artist}`,
+      artworkUrl: track.artworkUrl || '',
+      coverColor: track.coverColor || '#3b82f6',
+      songId: null,
+      onlineTrack: { ...track },
+      query: track.title
+    };
+  }
+
+  function updateSearchPillState() {
+    const wrap = document.getElementById('global-search-wrap');
+    const clearBtn = document.getElementById('btn-search-clear');
+    const input = document.getElementById('global-search-input');
+    const hasVal = !!(input && input.value.length > 0);
+    if (wrap) wrap.classList.toggle('has-value', hasVal);
+    if (clearBtn) clearBtn.classList.toggle('hidden', !hasVal);
+  }
+
+  function renderSearchDropdown() {
+    const dd = document.getElementById('search-recent-dropdown');
+    if (!dd) return;
+    const items = state.recentSearches || [];
+    if (items.length === 0) {
+      dd.innerHTML = `
+        <div class="search-dropdown-header">Recent searches</div>
+        <div class="search-dropdown-empty">No recent searches yet. Play a song or search by artist to build your history.</div>
+      `;
+      return;
+    }
+
+    dd.innerHTML = `
+      <div class="search-dropdown-header">Recent searches</div>
+      <div class="search-dropdown-list" role="listbox" aria-label="Recent searches">
+        ${items.map((item, idx) => `
+          <div class="recent-row ${idx === state.searchDropdownActiveIdx ? 'kbd-active' : ''}" role="option" aria-selected="${idx === state.searchDropdownActiveIdx}" tabindex="-1" data-recent-activate="${esc(item.id)}">
+            <div class="recent-art ${item.type === 'artist' ? 'is-artist' : ''}">
+              ${coverSvg(item.coverColor, item.title, '100%', item.artworkUrl)}
+              <div class="recent-art-play">${PLAY_SVG}</div>
+            </div>
+            <div class="recent-meta">
+              <div class="recent-title">${esc(item.title)}</div>
+              <div class="recent-sub">${esc(item.subtitle || (item.type === 'artist' ? 'Artist' : item.type === 'album' ? 'Album' : 'Song'))}</div>
+            </div>
+            <button type="button" class="recent-remove-btn" data-recent-remove="${esc(item.id)}" aria-label="Remove ${esc(item.title)} from recent searches" title="Remove">&times;</button>
+          </div>
+        `).join('')}
+      </div>
+      <div class="search-dropdown-footer">
+        <button type="button" class="btn-clear-recent" id="btn-clear-recent">Clear recent searches</button>
+      </div>
+    `;
+  }
+
+  function openSearchDropdown() {
+    const dd = document.getElementById('search-recent-dropdown');
+    const input = document.getElementById('global-search-input');
+    if (!dd || !input) return;
+    state.searchDropdownOpen = true;
+    state.searchDropdownActiveIdx = -1;
+    renderSearchDropdown();
+    dd.classList.remove('hidden');
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSearchDropdown() {
+    const dd = document.getElementById('search-recent-dropdown');
+    const input = document.getElementById('global-search-input');
+    state.searchDropdownOpen = false;
+    state.searchDropdownActiveIdx = -1;
+    if (dd) dd.classList.add('hidden');
+    if (input) input.setAttribute('aria-expanded', 'false');
+  }
+
+  async function activateRecentSearch(id) {
+    const entry = state.recentSearches.find(item => item.id === id);
+    if (!entry) return;
+    closeSearchDropdown();
+
+    try {
+      if (entry.type === 'song') {
+        if (entry.songId && songById(entry.songId)) {
+          const res = await apiPost('/api/playback/play', { songId: entry.songId, playlistId: -1 });
+          addRecentSearch(entry);
+          applyState(res.state);
+          return;
+        }
+        if (entry.onlineTrack) {
+          addRecentSearch(entry);
+          await importOnlineTrackObj(entry.onlineTrack, 'play');
+          return;
+        }
+      }
+
+      const q = (entry.query || entry.title || '').trim();
+      if (q) {
+        const input = document.getElementById('global-search-input');
+        if (input) input.value = q;
+        state.searchQuery = q;
+        state.searchTab = entry.type === 'artist' ? 'artists' : entry.type === 'album' ? 'albums' : 'all';
+        updateSearchPillState();
+        addRecentSearch(entry);
+        await runSearch();
+      }
+    } catch (err) {
+      showToast('Could not open recent search: ' + err.message);
+    }
+  }
+
+  function scoreSearchTrack(track, qLower) {
+    const title = (track.title || '').toLowerCase();
+    const artist = (track.artist || '').toLowerCase();
+    const album = (track.album || '').toLowerCase();
+    let score = 0;
+
+    if (title === qLower) score += 1000;
+    else if (title.startsWith(qLower)) score += 600;
+    else if (title.includes(qLower)) score += 300;
+
+    if (artist === qLower) score += 500;
+    else if (artist.startsWith(qLower)) score += 260;
+    else if (artist.includes(qLower)) score += 160;
+
+    if (album.includes(qLower)) score += 80;
+    if (track.isLocal) score += 120;
+    return score;
+  }
+
+  function getUnifiedSearchData() {
+    const qLower = state.searchQuery.trim().toLowerCase();
+    const localList = (state.searchResults || []).map(s => ({
+      isLocal: true,
+      uid: `local_${s.id}`,
+      songId: s.id,
+      source: 'local',
+      title: s.title,
+      artist: s.artist,
+      album: s.album,
+      genre: s.genre,
+      durationSec: s.durationSec,
+      artworkUrl: s.artworkUrl || '',
+      coverColor: s.coverColor || '#ff7a18',
+      hasAudio: !!s.hasAudio,
+      liked: !!s.liked,
+      raw: s
+    }));
+
+    const seenKeys = new Set(
+      localList.map(t => `${(t.title || '').toLowerCase()}__${(t.artist || '').toLowerCase()}`)
+    );
+
+    const onlineList = [];
+    for (const r of (state.onlineSearch.results || [])) {
+      const key = `${(r.title || '').toLowerCase()}__${(r.artist || '').toLowerCase()}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      onlineList.push({
+        isLocal: false,
+        uid: r.uid,
+        songId: null,
+        source: r.source,
+        title: r.title,
+        artist: r.artist,
+        album: r.album,
+        genre: r.genre,
+        durationSec: r.durationSec,
+        artworkUrl: r.artworkUrl || '',
+        coverColor: r.coverColor || '#3b82f6',
+        hasAudio: true,
+        liked: false,
+        raw: r
+      });
+    }
+
+    const unifiedSongs = [...localList, ...onlineList].sort((a, b) => {
+      return scoreSearchTrack(b, qLower) - scoreSearchTrack(a, qLower);
+    });
+
+    const topResult = unifiedSongs[0] || null;
+
+    const artistMap = new Map();
+    for (const t of unifiedSongs) {
+      const name = (t.artist || '').trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!artistMap.has(key)) {
+        artistMap.set(key, {
+          name,
+          artworkUrl: t.artworkUrl,
+          coverColor: t.coverColor,
+          count: 1
+        });
+      } else {
+        const cur = artistMap.get(key);
+        cur.count += 1;
+        if (!cur.artworkUrl && t.artworkUrl) cur.artworkUrl = t.artworkUrl;
+      }
+    }
+    const artists = Array.from(artistMap.values());
+
+    const albumMap = new Map();
+    for (const t of unifiedSongs) {
+      const albumName = (t.album || '').trim();
+      if (!albumName || albumName.toLowerCase() === 'audius streaming') continue;
+      const key = `${albumName.toLowerCase()}__${(t.artist || '').toLowerCase()}`;
+      if (!albumMap.has(key)) {
+        albumMap.set(key, {
+          name: albumName,
+          artist: t.artist,
+          artworkUrl: t.artworkUrl,
+          coverColor: t.coverColor,
+          count: 1,
+          firstTrack: t
+        });
+      } else {
+        const cur = albumMap.get(key);
+        cur.count += 1;
+        if (!cur.artworkUrl && t.artworkUrl) cur.artworkUrl = t.artworkUrl;
+      }
+    }
+    const albums = Array.from(albumMap.values());
+
+    return { localList, onlineList, unifiedSongs, topResult, artists, albums };
+  }
+
+  function dsaModeShortLabel() {
+    if (state.searchMode === 'binary') return 'Binary';
+    if (state.searchMode === 'bst') return 'BST';
+    return 'Linear';
+  }
+
+  function buildDsaTogglePillHtml() {
+    const modeLabel = dsaModeShortLabel();
+    const hasStats = !!state.lastSearchStats && state.searchQuery.trim().length > 0;
+    const text = hasStats
+      ? `${modeLabel} · ${state.lastSearchStats.elapsedUs} µs · ${state.lastSearchStats.comparisons} comps`
+      : `Engine: ${modeLabel}`;
     return `
-      <div class="algo-toolbar">
+      <button type="button" class="dsa-toggle-pill ${state.dsaDrawerOpen ? 'open' : ''}" id="btn-toggle-dsa-drawer" aria-expanded="${state.dsaDrawerOpen}" aria-controls="dsa-engine-drawer" title="Toggle C++ DSA Search Engine controls">
+        <span>${esc(text)}</span>
+        <span class="dsa-toggle-caret" aria-hidden="true">&#9662;</span>
+      </button>
+    `;
+  }
+
+  function buildDsaDrawerHtml() {
+    if (!state.dsaDrawerOpen) return '';
+    return `
+      <div class="dsa-engine-drawer" id="dsa-engine-drawer">
         <div class="algo-group">
           <span class="algo-label">Search Engine</span>
           <select class="algo-select" id="select-search-mode">
@@ -831,58 +1352,373 @@
         </div>
         ${state.lastSearchStats ? `
           <div class="telemetry-pill">
-            ${esc(state.lastSearchStats.algorithm)} &bull; ${state.lastSearchStats.elapsedUs} &micro;s &bull; ${state.lastSearchStats.comparisons} comps &bull; ${results.length} hit(s)
+            ${esc(state.lastSearchStats.algorithm)} &bull; ${state.lastSearchStats.elapsedUs} &micro;s &bull; ${state.lastSearchStats.comparisons} comps &bull; ${(state.searchResults || []).length} local hit(s)
           </div>
-        ` : `<div class="telemetry-pill">Type in the top search bar or click a genre</div>`}
+        ` : ''}
+        ${state.searchMode !== 'linear' ? `
+          <div class="dsa-drawer-note">Binary Search and BST match exact full values in the local C++ library.</div>
+        ` : ''}
       </div>
+    `;
+  }
 
-      ${!hasQuery ? `
-        <h2 class="section-title" style="margin-top:8px;">Browse all</h2>
+  function sourceTagHtml(source) {
+    if (source === 'local') return `<span class="search-source-tag local">LOCAL</span>`;
+    if (source === 'audius') return `<span class="search-source-tag audius">AUDIUS</span>`;
+    return `<span class="search-source-tag ytmusic">FULL</span>`;
+  }
+
+  function buildCompactSearchSongRow(t) {
+    const pb = state.data.playback || {};
+    const isCurr = t.isLocal && pb.currentSongId === t.songId;
+    const isCurrPlaying = isCurr && pb.isPlaying;
+    const playAct = t.isLocal ? 'search-play-local' : 'search-play-online';
+    const idAttr = t.isLocal ? `data-song-id="${t.songId}"` : `data-uid="${esc(t.uid)}"`;
+    const saveAct = t.isLocal ? 'toggle-like' : 'online-save';
+    const queueAct = t.isLocal ? 'enqueue-reg' : 'online-queue';
+    const prioAct = t.isLocal ? 'open-priority-menu' : 'online-priority';
+
+    return `
+      <div class="search-song-row ${isCurr ? 'playing' : ''}" role="button" tabindex="0" data-action="${playAct}" ${idAttr}>
+        <div class="search-song-art">
+          ${coverSvg(t.coverColor, t.title, '100%', t.artworkUrl)}
+          <div class="art-play-overlay">
+            ${isCurr
+              ? (isCurrPlaying ? PAUSE_SVG : PLAY_SVG)
+              : PLAY_SVG
+            }
+          </div>
+        </div>
+        <div class="search-song-info">
+          <div class="search-song-title">
+            <span style="overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</span>
+            ${sourceTagHtml(t.source)}
+          </div>
+          <div class="search-song-artist">${esc(t.artist)}</div>
+        </div>
+        <div class="search-song-actions">
+          <button type="button" class="row-icon-btn ${t.liked ? 'liked' : ''}" data-action="${saveAct}" ${idAttr} title="${t.isLocal ? (t.liked ? 'Remove from Liked Songs' : 'Save to Liked Songs') : 'Save to Library & BST'}">
+            ${t.isLocal ? (t.liked ? CHECK_FILLED_SVG : PLUS_CIRCLE_SVG) : '+'}
+          </button>
+          <button type="button" class="row-icon-btn" data-action="${queueAct}" ${idAttr} title="Add to FIFO Queue">+Q</button>
+          <button type="button" class="row-icon-btn priority-btn" data-action="${prioAct}" ${idAttr} title="Push to Priority Max-Heap">&#9733;</button>
+        </div>
+        <div class="search-song-dur">${formatTime(t.durationSec)}</div>
+      </div>
+    `;
+  }
+
+  function buildUnifiedSongsTableHtml(songs) {
+    if (!songs || songs.length === 0) {
+      return `<div style="padding:24px;color:var(--text-secondary);">No matching tracks for this filter.</div>`;
+    }
+    const pb = state.data.playback || {};
+    return `
+      <div class="track-table-head">
+        <div style="text-align:center">#</div>
+        <div>Title</div>
+        <div class="col-album">Album</div>
+        <div class="col-genre">Source</div>
+        <div style="text-align:right">Actions</div>
+        <div style="text-align:right">&#9201;</div>
+      </div>
+      <div class="track-table-body">
+        ${songs.map((t, idx) => {
+          const isCurr = t.isLocal && pb.currentSongId === t.songId;
+          const isCurrPlaying = isCurr && pb.isPlaying;
+          const playAct = t.isLocal ? 'search-play-local' : 'search-play-online';
+          const idAttr = t.isLocal ? `data-song-id="${t.songId}"` : `data-uid="${esc(t.uid)}"`;
+          const saveAct = t.isLocal ? 'toggle-like' : 'online-save';
+          const queueAct = t.isLocal ? 'enqueue-reg' : 'online-queue';
+          const prioAct = t.isLocal ? 'open-priority-menu' : 'online-priority';
+
+          return `
+            <div class="track-row ${isCurr ? 'playing' : ''}" data-uid="${esc(t.uid)}">
+              <div class="col-idx">
+                ${isCurr
+                  ? `<div class="eq-bars ${isCurrPlaying ? '' : 'paused'}"><span></span><span></span><span></span></div>`
+                  : `<span class="idx-num">${idx + 1}</span>`
+                }
+                <button type="button" class="idx-play-btn" data-action="${playAct}" ${idAttr} title="Play">
+                  ${isCurrPlaying ? PAUSE_SVG : PLAY_SVG}
+                </button>
+              </div>
+              <div class="col-title">
+                <div class="track-art-sm">${coverSvg(t.coverColor, t.title, '100%', t.artworkUrl)}</div>
+                <div class="track-text">
+                  <div class="track-name">${esc(t.title)}</div>
+                  <div class="track-artist">${esc(t.artist)}</div>
+                </div>
+              </div>
+              <div class="col-album">${esc(t.album)}</div>
+              <div class="col-genre">${sourceTagHtml(t.source)}</div>
+              <div class="col-actions">
+                <button type="button" class="row-icon-btn ${t.liked ? 'liked' : ''}" data-action="${saveAct}" ${idAttr} title="${t.isLocal ? (t.liked ? 'Remove from Liked Songs' : 'Save to Liked Songs') : 'Save to Library & BST'}">
+                  ${t.isLocal ? (t.liked ? CHECK_FILLED_SVG : PLUS_CIRCLE_SVG) : '+'}
+                </button>
+                <button type="button" class="row-icon-btn" data-action="${queueAct}" ${idAttr} title="Add to FIFO Queue">+Q</button>
+                <button type="button" class="row-icon-btn priority-btn" data-action="${prioAct}" ${idAttr} title="Push to Priority Max-Heap">&#9733;</button>
+              </div>
+              <div class="col-dur">${formatTime(t.durationSec)}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function buildArtistCardsHtml(artists, limit = 6) {
+    const items = limit ? artists.slice(0, limit) : artists;
+    return `
+      <div class="card-shelf">
+        ${items.map(a => `
+          <div class="media-card artist-card" role="button" tabindex="0" data-search-artist="${esc(a.name)}" data-art-url="${esc(a.artworkUrl || '')}" data-cover-color="${esc(a.coverColor)}">
+            <div class="media-card-art-wrap">
+              ${coverSvg(a.coverColor, a.name, '100%', a.artworkUrl)}
+            </div>
+            <div class="media-card-title">${esc(a.name)}</div>
+            <div class="media-card-sub">Artist</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function buildAlbumCardsHtml(albums, limit = 6) {
+    const items = limit ? albums.slice(0, limit) : albums;
+    return `
+      <div class="card-shelf">
+        ${items.map(al => `
+          <div class="media-card" role="button" tabindex="0" data-search-album="${esc(al.name)}" data-album-artist="${esc(al.artist)}" data-art-url="${esc(al.artworkUrl || '')}" data-cover-color="${esc(al.coverColor)}">
+            <div class="media-card-art-wrap">
+              ${coverSvg(al.coverColor, al.name, '100%', al.artworkUrl)}
+            </div>
+            <div class="media-card-title">${esc(al.name)}</div>
+            <div class="media-card-sub">Album &bull; ${esc(al.artist)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function buildSearchSourcePillsHtml(unifiedSongs) {
+    const f = state.onlineSearch.filter || 'all';
+    const localCount = unifiedSongs.filter(t => t.source === 'local').length;
+    const ytCount = unifiedSongs.filter(t => t.source === 'ytmusic').length;
+    const audiusCount = unifiedSongs.filter(t => t.source === 'audius').length;
+    return `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="chip ${f === 'all' ? 'active' : ''}" data-online-filter="all">All (${unifiedSongs.length})</button>
+        ${localCount > 0 ? `<button type="button" class="chip ${f === 'local' ? 'active' : ''}" data-online-filter="local">Local (${localCount})</button>` : ''}
+        <button type="button" class="chip ${f === 'ytmusic' ? 'active' : ''}" data-online-filter="ytmusic">YouTube Music (${ytCount})</button>
+        <button type="button" class="chip ${f === 'audius' ? 'active' : ''}" data-online-filter="audius">Audius (${audiusCount})</button>
+      </div>
+    `;
+  }
+
+  function buildSearchView() {
+    const genres = [
+      { name: 'Pop', color: '#e8115b' },
+      { name: 'Electronic', color: '#1e3264' },
+      { name: 'Lo-Fi', color: '#006450' },
+      { name: 'Hip-Hop', color: '#ba5d07' },
+      { name: 'Rock', color: '#e13300' },
+      { name: 'Jazz', color: '#0d73ec' },
+      { name: 'Indie', color: '#27856a' },
+      { name: 'Classical', color: '#8d67ab' },
+      { name: 'Desi / Bollywood', color: '#c2410c' },
+      { name: 'Ambient', color: '#334155' }
+    ];
+
+    const hasQuery = state.searchQuery.trim().length > 0;
+
+    if (!hasQuery) {
+      const recents = state.recentSearches || [];
+      return `
+        <div class="section-header" style="align-items:center;gap:12px;">
+          <h2 class="section-title">${recents.length > 0 ? 'Recent searches' : 'Browse all'}</h2>
+          <div style="display:flex;align-items:center;gap:10px;margin-left:auto;">
+            ${recents.length > 0 ? `<button type="button" class="section-link" id="btn-clear-recent">Clear all</button>` : ''}
+            ${buildDsaTogglePillHtml()}
+          </div>
+        </div>
+        ${buildDsaDrawerHtml()}
+
+        ${recents.length > 0 ? `
+          <div class="card-shelf">
+            ${recents.slice(0, 6).map(item => `
+              <div class="media-card recent-shelf-card ${item.type === 'artist' ? 'artist-card' : ''}" role="button" tabindex="0" data-recent-activate="${esc(item.id)}">
+                <button type="button" class="shelf-remove-btn" data-recent-remove="${esc(item.id)}" aria-label="Remove ${esc(item.title)}" title="Remove">&times;</button>
+                <div class="media-card-art-wrap">
+                  ${coverSvg(item.coverColor, item.title, '100%', item.artworkUrl)}
+                  <button type="button" class="card-play-fab" data-recent-activate="${esc(item.id)}" title="Play ${esc(item.title)}">${PLAY_SVG}</button>
+                </div>
+                <div class="media-card-title">${esc(item.title)}</div>
+                <div class="media-card-sub">${esc(item.subtitle || (item.type === 'artist' ? 'Artist' : 'Song'))}</div>
+              </div>
+            `).join('')}
+          </div>
+          <h2 class="section-title" style="margin-bottom:4px;">Browse all</h2>
+        ` : ''}
+
         <div class="browse-grid">
           ${genres.map(g => `
-            <div class="genre-card" style="background:${g.color}" data-browse-genre="${g.name}">
-              <div class="genre-card-title">${g.name}</div>
-              <div class="genre-card-deco">${g.name[0]}</div>
+            <div class="genre-card" role="button" tabindex="0" style="background:${g.color}" data-browse-genre="${esc(g.name)}">
+              <div class="genre-card-title">${esc(g.name)}</div>
+              <div class="genre-card-deco">${esc(g.name[0])}</div>
             </div>
           `).join('')}
         </div>
-      ` : `
-        ${results.length === 0 ? `
-          <div style="padding:22px 14px;background:rgba(255,255,255,0.03);border-radius:8px;margin-bottom:20px;">
-            <h3 style="font-size:16px;margin-bottom:4px;">No local library matches for "${esc(state.searchQuery)}"</h3>
-            <p style="color:var(--text-secondary);font-size:13px;">
-              ${state.searchMode === 'linear'
-                ? 'Searching the live online catalog (iTunes + Audius) below...'
-                : 'Binary Search & BST match exact full field values. Check the live online results below or switch to Linear Search.'}
-            </p>
-          </div>
-        ` : `
-          <div class="search-top-grid">
-            <div>
-              <h2 class="section-title" style="margin-bottom:12px;">Top local result</h2>
-              <div class="top-result-card" data-action="play-track" data-song-id="${topHit.id}" data-pl-id="-1">
-                <div class="top-result-art">${coverSvg(topHit.coverColor, topHit.title, '100%', topHit.artworkUrl)}</div>
-                <div class="top-result-title">${esc(topHit.title)}</div>
-                <div style="color:var(--text-secondary);font-size:13.5px;">
-                  <span class="genre-badge" style="margin-right:6px;">Song</span>
-                  ${esc(topHit.artist)} &bull; ${esc(topHit.album)}
-                </div>
-                <button class="card-play-fab" data-action="play-track" data-song-id="${topHit.id}" data-pl-id="-1">${PLAY_SVG}</button>
-              </div>
-            </div>
-            <div>
-              <h2 class="section-title" style="margin-bottom:12px;">Local Library (${results.length})</h2>
-              ${buildTrackTableHtml(results.slice(0, 6), { playlistId: -1 })}
-            </div>
-          </div>
-          ${results.length > 6 ? `
-            <h2 class="section-title" style="margin-bottom:12px;">All Local Matches</h2>
-            ${buildTrackTableHtml(results, { playlistId: -1 })}
-          ` : ''}
-        `}
+      `;
+    }
 
-        ${buildOnlineSearchSectionHtml()}
-      `}
+    const { localList, unifiedSongs, topResult, artists, albums } = getUnifiedSearchData();
+    const filterTabs = [
+      { id: 'all', label: 'All' },
+      { id: 'songs', label: 'Songs' },
+      { id: 'artists', label: 'Artists' },
+      { id: 'albums', label: 'Albums' },
+      { id: 'local', label: `Local Library (${localList.length})` }
+    ];
+    const sourceFilter = state.onlineSearch.filter || 'all';
+    const filteredSongs = sourceFilter === 'all'
+      ? unifiedSongs
+      : unifiedSongs.filter(t => t.source === sourceFilter);
+
+    let contentHtml = '';
+
+    if (state.searchTab === 'local') {
+      if (localList.length === 0) {
+        contentHtml = `
+          <div class="search-empty-state">
+            <h2>No local library matches for "${esc(state.searchQuery)}"</h2>
+            <p>${state.searchMode !== 'linear'
+              ? 'Binary Search and BST match exact full field values. Switch to Linear Search for partial text matching.'
+              : 'Save any track from the live catalog to add it to your local C++ library and BST.'}</p>
+            <div class="search-empty-actions">
+              ${state.searchMode !== 'linear' ? `<button type="button" class="btn-spotify-green" id="btn-switch-linear">Switch to Linear Search</button>` : ''}
+              <button type="button" class="btn-secondary" id="btn-view-online-tab">View Online Results</button>
+            </div>
+          </div>
+        `;
+      } else {
+        contentHtml = buildTrackTableHtml(state.searchResults || [], { playlistId: -1 });
+      }
+    } else if (state.onlineSearch.loading && unifiedSongs.length === 0) {
+      contentHtml = `
+        <div class="search-top-grid">
+          <div class="search-top-col">
+            <h2 class="section-title" style="margin-bottom:12px;">Top result</h2>
+            <div class="search-skeleton skeleton-top-card"></div>
+          </div>
+          <div class="search-top-col">
+            <h2 class="section-title" style="margin-bottom:12px;">Songs</h2>
+            <div class="search-skeleton skeleton-song-row"></div>
+            <div class="search-skeleton skeleton-song-row"></div>
+            <div class="search-skeleton skeleton-song-row"></div>
+            <div class="search-skeleton skeleton-song-row"></div>
+          </div>
+        </div>
+      `;
+    } else if (!state.onlineSearch.loading && unifiedSongs.length === 0) {
+      contentHtml = `
+        <div class="search-empty-state">
+          <h2>No results found for "${esc(state.searchQuery)}"</h2>
+          <p>Check the spelling, or try fewer or different keywords.</p>
+        </div>
+      `;
+    } else if (state.searchTab === 'all') {
+      const topPlayAct = topResult.isLocal ? 'search-play-local' : 'search-play-online';
+      const topIdAttr = topResult.isLocal ? `data-song-id="${topResult.songId}"` : `data-uid="${esc(topResult.uid)}"`;
+      const extraSongs = sourceFilter === 'all' ? unifiedSongs.slice(4) : filteredSongs;
+
+      contentHtml = `
+        <div class="search-top-grid">
+          <div class="search-top-col">
+            <div class="section-header">
+              <h2 class="section-title">Top result</h2>
+            </div>
+            <div class="top-result-card" role="button" tabindex="0" data-action="${topPlayAct}" ${topIdAttr}>
+              <div class="top-result-art">${coverSvg(topResult.coverColor, topResult.title, '100%', topResult.artworkUrl)}</div>
+              <div class="top-result-title">${esc(topResult.title)}</div>
+              <div class="top-result-meta">
+                <span class="top-result-type">Song</span>
+                <span>&bull;</span>
+                <strong>${esc(topResult.artist)}</strong>
+                ${sourceTagHtml(topResult.source)}
+              </div>
+              <button type="button" class="card-play-fab" data-action="${topPlayAct}" ${topIdAttr} title="Play ${esc(topResult.title)}">${PLAY_SVG}</button>
+            </div>
+          </div>
+
+          <div class="search-top-col">
+            <div class="section-header">
+              <h2 class="section-title">Songs</h2>
+              ${unifiedSongs.length > 4 ? `<button type="button" class="section-link" data-search-tab="songs">Show all (${unifiedSongs.length})</button>` : ''}
+            </div>
+            <div class="search-songs-list">
+              ${unifiedSongs.slice(0, 4).map(t => buildCompactSearchSongRow(t)).join('')}
+            </div>
+          </div>
+        </div>
+
+        ${artists.length > 0 ? `
+          <div class="section-header">
+            <h2 class="section-title">Artists</h2>
+            ${artists.length > 6 ? `<button type="button" class="section-link" data-search-tab="artists">Show all</button>` : ''}
+          </div>
+          ${buildArtistCardsHtml(artists, 6)}
+        ` : ''}
+
+        ${albums.length > 0 ? `
+          <div class="section-header">
+            <h2 class="section-title">Albums</h2>
+            ${albums.length > 6 ? `<button type="button" class="section-link" data-search-tab="albums">Show all</button>` : ''}
+          </div>
+          ${buildAlbumCardsHtml(albums, 6)}
+        ` : ''}
+
+        ${unifiedSongs.length > 4 ? `
+          <div class="online-section-head">
+            <h2 class="section-title">More Songs</h2>
+            ${buildSearchSourcePillsHtml(unifiedSongs)}
+          </div>
+          ${buildUnifiedSongsTableHtml(extraSongs)}
+        ` : ''}
+      `;
+    } else if (state.searchTab === 'songs') {
+      contentHtml = `
+        <div class="online-section-head" style="margin-top:4px;">
+          <h2 class="section-title">Songs (${filteredSongs.length})</h2>
+          ${buildSearchSourcePillsHtml(unifiedSongs)}
+        </div>
+        ${buildUnifiedSongsTableHtml(filteredSongs)}
+      `;
+    } else if (state.searchTab === 'artists') {
+      contentHtml = `
+        <div class="section-header">
+          <h2 class="section-title">Artists (${artists.length})</h2>
+        </div>
+        ${artists.length > 0 ? buildArtistCardsHtml(artists, 0) : `<div style="padding:24px;color:var(--text-secondary);">No matching artists found.</div>`}
+      `;
+    } else if (state.searchTab === 'albums') {
+      contentHtml = `
+        <div class="section-header">
+          <h2 class="section-title">Albums (${albums.length})</h2>
+        </div>
+        ${albums.length > 0 ? buildAlbumCardsHtml(albums, 0) : `<div style="padding:24px;color:var(--text-secondary);">No matching albums found.</div>`}
+      `;
+    }
+
+    return `
+      <div class="search-filter-bar" role="tablist" aria-label="Search categories">
+        ${filterTabs.map(tab => `
+          <button type="button" class="chip ${state.searchTab === tab.id ? 'active' : ''}" role="tab" aria-selected="${state.searchTab === tab.id}" data-search-tab="${tab.id}">${esc(tab.label)}</button>
+        `).join('')}
+        ${buildDsaTogglePillHtml()}
+      </div>
+      ${buildDsaDrawerHtml()}
+      ${contentHtml}
     `;
   }
 
@@ -1555,23 +2391,73 @@
         : 'Enable Repeat (Circular Linked List)';
   }
 
-  // ==================== ONLINE CATALOG (ITUNES + AUDIUS, NO API KEY) ====================
+  // ==================== ONLINE CATALOG (YOUTUBE MUSIC + AUDIUS, FULL STREAM) ====================
   const ONLINE_PALETTE = ['#1db954', '#5038a0', '#e8115b', '#1e3264', '#006450', '#d84000', '#0d73ec', '#8d67ab'];
 
-  function mapItunesTrack(item, idx) {
-    return {
-      uid: `itunes_${item.trackId}`,
-      source: 'itunes',
-      sourceLabel: '30s PREVIEW',
-      title: item.trackName || 'Unknown Track',
-      artist: item.artistName || 'Unknown Artist',
-      album: item.collectionName || 'Single',
-      genre: item.primaryGenreName || 'Pop',
-      durationSec: item.trackTimeMillis ? Math.round(item.trackTimeMillis / 1000) : 30,
-      streamUrl: item.previewUrl || '',
-      artworkUrl: (item.artworkUrl100 || '').replace('100x100bb', '300x300bb'),
-      coverColor: ONLINE_PALETTE[idx % ONLINE_PALETTE.length]
-    };
+  function parseDurationText(text) {
+    if (!text) return 0;
+    const parts = String(text).trim().split(':').map(n => Number(n));
+    if (parts.some(n => !Number.isFinite(n) || n < 0)) return 0;
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return 0;
+  }
+
+  function parseYtMusicTracks(json, maxCount = 10) {
+    const sections = json?.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents || [];
+    const results = [];
+    const seen = new Set();
+
+    for (const sec of sections) {
+      const shelf = sec && sec.musicShelfRenderer;
+      if (!shelf || !Array.isArray(shelf.contents)) continue;
+
+      for (const entry of shelf.contents) {
+        if (results.length >= maxCount) return results;
+        const item = entry && entry.musicResponsiveListItemRenderer;
+        const videoId = item?.playlistItemData?.videoId;
+        if (!videoId || seen.has(videoId)) continue;
+        seen.add(videoId);
+
+        const titleRuns = item?.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+        const title = titleRuns.map(r => r.text || '').join('').trim() || 'Unknown Track';
+
+        const metaRuns = item?.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+        const metaRaw = metaRuns.map(r => r.text || '').join('');
+        const segments = metaRaw.split(' • ').map(s => s.trim()).filter(Boolean);
+        if (segments.length > 0 && segments[0].toLowerCase() === 'song') {
+          segments.shift();
+        }
+
+        let durationSec = 180;
+        if (segments.length > 0 && /^\d+:\d{2}(:\d{2})?$/.test(segments[segments.length - 1])) {
+          const parsed = parseDurationText(segments.pop());
+          if (parsed > 0) durationSec = parsed;
+        }
+
+        const artist = segments[0] || 'Unknown Artist';
+        const album = segments[1] || 'Single';
+
+        const thumbs = item?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
+        const bestThumb = thumbs.length > 0 ? (thumbs[thumbs.length - 1].url || '') : '';
+        const artworkUrl = bestThumb.replace(/=w\d+-h\d+/, '=w300-h300');
+
+        results.push({
+          uid: `ytmusic_${videoId}`,
+          source: 'ytmusic',
+          sourceLabel: 'FULL STREAM',
+          title,
+          artist,
+          album,
+          genre: 'Online',
+          durationSec,
+          streamUrl: `yt:${videoId}`,
+          artworkUrl,
+          coverColor: ONLINE_PALETTE[results.length % ONLINE_PALETTE.length]
+        });
+      }
+    }
+    return results;
   }
 
   function mapAudiusTrack(item, idx) {
@@ -1604,18 +2490,16 @@
     if (state.onlineFeed.loading || state.onlineFeed.loaded) return;
     state.onlineFeed.loading = true;
     try {
-      const [audiusRes, itunesRes] = await Promise.allSettled([
+      const [audiusRes, ytRes] = await Promise.allSettled([
         fetch('https://api.audius.co/v1/tracks/trending?app_name=SoundSpace&limit=6').then(r => r.json()),
-        fetch('https://itunes.apple.com/search?term=top+hits+weeknd+coldplay&media=music&entity=song&limit=6').then(r => r.json())
+        fetch('/api/online/ytmusic?q=top+hits+weeknd+coldplay').then(r => r.json())
       ]);
 
       if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
         state.onlineFeed.trending = audiusRes.value.data.map(mapAudiusTrack);
       }
-      if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
-        state.onlineFeed.recommended = itunesRes.value.results
-          .filter(r => r.previewUrl)
-          .map(mapItunesTrack);
+      if (ytRes.status === 'fulfilled' && ytRes.value) {
+        state.onlineFeed.recommended = parseYtMusicTracks(ytRes.value, 6);
       }
       state.onlineFeed.loaded = true;
     } catch (err) {
@@ -1638,17 +2522,17 @@
     if (state.view === 'search') renderMainStage();
 
     try {
-      const [itunesRes, audiusRes] = await Promise.allSettled([
-        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=8`).then(r => r.json()),
-        fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=SoundSpace&limit=8`).then(r => r.json())
+      const [ytRes, audiusRes] = await Promise.allSettled([
+        fetch(`/api/online/ytmusic?q=${encodeURIComponent(q)}`).then(r => r.json()),
+        fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=SoundSpace&limit=6`).then(r => r.json())
       ]);
 
       // Ignore stale response if user kept typing
       if (state.searchQuery.trim() !== q) return;
 
       const combined = [];
-      if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
-        itunesRes.value.results.filter(r => r.previewUrl).forEach((r, i) => combined.push(mapItunesTrack(r, i)));
+      if (ytRes.status === 'fulfilled' && ytRes.value) {
+        parseYtMusicTracks(ytRes.value, 10).forEach(t => combined.push(t));
       }
       if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
         audiusRes.value.data.forEach((r, i) => combined.push(mapAudiusTrack(r, i)));
@@ -1664,8 +2548,7 @@
     }
   }
 
-  async function importOnlineTrack(uid, actionMode = 'save', priorityLevel = 5) {
-    const track = getOnlineTrackByUid(uid);
+  async function importOnlineTrackObj(track, actionMode = 'save', priorityLevel = 5) {
     if (!track) return;
 
     const addRes = await apiPost('/api/songs', {
@@ -1685,7 +2568,7 @@
     if (songId && actionMode === 'play') {
       const playRes = await apiPost('/api/playback/play', { songId, playlistId: -1 });
       latestState = playRes.state;
-      showToast(`Playing "${track.title}" (${track.sourceLabel})`, true);
+      showToast(`Playing "${track.title}"`, true);
     } else if (songId && actionMode === 'queue') {
       const qRes = await apiPost('/api/queue/regular', { songId });
       latestState = qRes.state;
@@ -1699,6 +2582,15 @@
     }
 
     if (latestState) applyState(latestState);
+  }
+
+  async function importOnlineTrack(uid, actionMode = 'save', priorityLevel = 5) {
+    const track = getOnlineTrackByUid(uid);
+    if (!track) return;
+    if (actionMode === 'play' && state.view === 'search') {
+      addRecentSearch(recentEntryFromOnlineTrack(track));
+    }
+    await importOnlineTrackObj(track, actionMode, priorityLevel);
   }
 
   function buildOnlineFeedShelvesHtml() {
@@ -1738,7 +2630,7 @@
       `;
     };
 
-    return renderShelf('Recommended For You', 'iTunes Catalog', recommended) +
+    return renderShelf('Recommended For You', 'Full Stream', recommended) +
            renderShelf('Trending Full-Length', 'Audius', trending);
   }
 
@@ -1749,17 +2641,17 @@
     return `
       <div class="online-section-head">
         <div>
-          <h2 class="section-title" style="margin-bottom:2px;">Live Online Catalog (iTunes + Audius)</h2>
+          <h2 class="section-title" style="margin-bottom:2px;">Live Online Catalog</h2>
           <p style="font-size:12.5px;color:var(--text-secondary);">Play any track immediately or save it into your C++ Library, BST, Playlists &amp; Queues.</p>
         </div>
         <div style="display:flex;gap:6px;">
           <button class="chip ${filter === 'all' ? 'active' : ''}" data-online-filter="all">All (${results.length})</button>
-          <button class="chip ${filter === 'itunes' ? 'active' : ''}" data-online-filter="itunes">iTunes (30s Preview)</button>
-          <button class="chip ${filter === 'audius' ? 'active' : ''}" data-online-filter="audius">Audius (Full)</button>
+          <button class="chip ${filter === 'ytmusic' ? 'active' : ''}" data-online-filter="ytmusic">YouTube Music</button>
+          <button class="chip ${filter === 'audius' ? 'active' : ''}" data-online-filter="audius">Audius</button>
         </div>
       </div>
 
-      ${loading ? `<div style="padding:24px;text-align:center;color:var(--text-secondary);">Searching iTunes &amp; Audius catalogs...</div>` : (
+      ${loading ? `<div style="padding:24px;text-align:center;color:var(--text-secondary);">Searching online catalog...</div>` : (
         filtered.length === 0 ? `<div style="padding:24px;color:var(--text-secondary);">No online results for "${esc(state.searchQuery)}".</div>` : `
           <div class="track-table-head">
             <div style="text-align:center">#</div>
@@ -1784,7 +2676,7 @@
                   </div>
                 </div>
                 <div class="col-album">${esc(t.album)}</div>
-                <div class="col-genre"><span class="source-badge ${t.source}">${t.source === 'audius' ? 'FULL' : '30s'}</span></div>
+                <div class="col-genre"><span class="source-badge ${t.source}">${t.source === 'audius' ? 'AUDIUS' : 'FULL'}</span></div>
                 <div class="col-actions">
                   <button class="row-icon-btn" data-action="online-save" data-uid="${esc(t.uid)}" title="Save to C++ Library &amp; BST">+</button>
                   <button class="row-icon-btn" data-action="online-queue" data-uid="${esc(t.uid)}" title="Import &amp; Add to FIFO Queue">+Q</button>
@@ -1821,11 +2713,13 @@
       state.lastSearchStats = null;
       state.onlineSearch.results = [];
       state.onlineSearch.loading = false;
+      state.onlineSearch.filter = 'all';
       if (state.view === 'search') renderMainStage();
       return;
     }
     try {
       const field = state.searchMode === 'bst' ? 'title' : state.searchField;
+      state.onlineSearch.filter = 'all';
       const res = await api(`/api/library/search?q=${encodeURIComponent(q)}&field=${encodeURIComponent(field)}&mode=${encodeURIComponent(state.searchMode)}`);
       state.searchResults = res.songs;
       state.lastSearchStats = res;
@@ -1867,8 +2761,99 @@
     if (!target.closest('.profile-wrap')) {
       document.getElementById('profile-dropdown').classList.add('hidden');
     }
+    if (!target.closest('#global-search-container')) {
+      closeSearchDropdown();
+    }
     if (!target.closest('#context-popover') && !target.closest('[data-action="open-song-menu"]') && !target.closest('[data-action="open-priority-menu"]')) {
       closeContextPopover();
+    }
+
+    // Recent search remove & clear controls (before row activate)
+    const recentRemoveBtn = target.closest('[data-recent-remove]');
+    if (recentRemoveBtn) {
+      e.stopPropagation();
+      removeRecentSearch(recentRemoveBtn.dataset.recentRemove);
+      return;
+    }
+    if (target.id === 'btn-clear-recent') {
+      e.stopPropagation();
+      clearRecentSearches();
+      return;
+    }
+
+    // Recent search row / shelf card activation
+    const recentActivateEl = target.closest('[data-recent-activate]');
+    if (recentActivateEl) {
+      e.stopPropagation();
+      await activateRecentSearch(recentActivateEl.dataset.recentActivate);
+      return;
+    }
+
+    // Search category tabs
+    const searchTabBtn = target.closest('[data-search-tab]');
+    if (searchTabBtn) {
+      state.searchTab = searchTabBtn.dataset.searchTab;
+      renderMainStage();
+      return;
+    }
+
+    // Artist & Album card navigation inside Search view
+    const artistCard = target.closest('[data-search-artist]');
+    if (artistCard) {
+      const name = artistCard.dataset.searchArtist;
+      addRecentSearch({
+        id: `artist_${name.toLowerCase()}`,
+        type: 'artist',
+        title: name,
+        subtitle: 'Artist',
+        artworkUrl: artistCard.dataset.artUrl || '',
+        coverColor: artistCard.dataset.coverColor || '#3b82f6',
+        query: name
+      });
+      state.searchQuery = name;
+      state.searchTab = 'all';
+      document.getElementById('global-search-input').value = name;
+      updateSearchPillState();
+      runSearch();
+      return;
+    }
+    const albumCard = target.closest('[data-search-album]');
+    if (albumCard) {
+      const name = albumCard.dataset.searchAlbum;
+      const artist = albumCard.dataset.albumArtist || '';
+      addRecentSearch({
+        id: `album_${name.toLowerCase()}_${artist.toLowerCase()}`,
+        type: 'album',
+        title: name,
+        subtitle: artist ? `Album • ${artist}` : 'Album',
+        artworkUrl: albumCard.dataset.artUrl || '',
+        coverColor: albumCard.dataset.coverColor || '#ff7a18',
+        query: name
+      });
+      state.searchQuery = name;
+      state.searchTab = 'all';
+      document.getElementById('global-search-input').value = name;
+      updateSearchPillState();
+      runSearch();
+      return;
+    }
+
+    // Collapsible DSA engine controls & contextual empty-state actions
+    if (target.closest('#btn-toggle-dsa-drawer')) {
+      state.dsaDrawerOpen = !state.dsaDrawerOpen;
+      renderMainStage();
+      return;
+    }
+    if (target.id === 'btn-switch-linear') {
+      state.searchMode = 'linear';
+      state.searchField = 'all';
+      runSearch();
+      return;
+    }
+    if (target.id === 'btn-view-online-tab') {
+      state.searchTab = 'all';
+      renderMainStage();
+      return;
     }
 
     // Modal close buttons
@@ -1888,6 +2873,23 @@
       const idx = Number(actionBtn.dataset.idx);
 
       try {
+        if (act === 'search-play-local' && songId) {
+          const song = songById(songId);
+          if (song) addRecentSearch(recentEntryFromLocalSong(song));
+          const isSame = state.data.playback?.currentSongId === songId;
+          if (isSame) {
+            const res = await apiPost('/api/playback/toggle', {});
+            applyState(res.state);
+          } else {
+            const res = await apiPost('/api/playback/play', { songId, playlistId: -1 });
+            applyState(res.state);
+          }
+          return;
+        }
+        if (act === 'search-play-online' && actionBtn.dataset.uid) {
+          await importOnlineTrack(actionBtn.dataset.uid, 'play');
+          return;
+        }
         if (act === 'online-play' && actionBtn.dataset.uid) {
           await importOnlineTrack(actionBtn.dataset.uid, 'play');
           return;
@@ -1905,6 +2907,10 @@
           return;
         }
         if (act === 'play-track' && songId) {
+          if (state.view === 'search') {
+            const song = songById(songId);
+            if (song) addRecentSearch(recentEntryFromLocalSong(song));
+          }
           const isSame = state.data.playback?.currentSongId === songId;
           if (isSame && !actionBtn.classList.contains('media-card')) {
             const res = await apiPost('/api/playback/toggle', {});
@@ -2061,8 +3067,10 @@
       const genre = genreCard.dataset.browseGenre;
       state.searchQuery = genre;
       state.searchField = 'genre';
+      state.searchTab = 'all';
       document.getElementById('global-search-input').value = genre;
-      document.getElementById('btn-search-clear').classList.remove('hidden');
+      updateSearchPillState();
+      closeSearchDropdown();
       runSearch();
       return;
     }
@@ -2162,8 +3170,17 @@
     document.getElementById('btn-home').addEventListener('click', () => navigateTo('home'));
     document.getElementById('btn-library-view').addEventListener('click', () => navigateTo('library'));
     document.getElementById('btn-open-search').addEventListener('click', () => {
+      closeSearchDropdown();
+      if (state.view === 'search' && state.searchQuery.trim()) {
+        const input = document.getElementById('global-search-input');
+        input.value = '';
+        state.searchQuery = '';
+        state.searchTab = 'all';
+        updateSearchPillState();
+        runSearch();
+        return;
+      }
       navigateTo('search');
-      document.getElementById('global-search-input').focus();
     });
 
     document.getElementById('btn-nav-back').addEventListener('click', () => {
@@ -2181,24 +3198,81 @@
       }
     });
 
-    // Global Search input
+    // Global Search input & Recent Searches dropdown
     const searchInput = document.getElementById('global-search-input');
     const clearBtn = document.getElementById('btn-search-clear');
+    const searchDropdown = document.getElementById('search-recent-dropdown');
     let searchDebounce = null;
+
+    searchDropdown.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+    });
+
     searchInput.addEventListener('focus', () => {
-      if (state.view !== 'search') navigateTo('search');
+      if (searchInput.value.trim() === '') {
+        openSearchDropdown();
+      }
     });
     searchInput.addEventListener('input', () => {
       state.searchQuery = searchInput.value;
-      clearBtn.classList.toggle('hidden', !state.searchQuery);
+      updateSearchPillState();
       clearTimeout(searchDebounce);
-      searchDebounce = setTimeout(runSearch, 140);
+      if (state.searchQuery.trim() === '') {
+        runSearch();
+        if (document.activeElement === searchInput) {
+          openSearchDropdown();
+        }
+      } else {
+        closeSearchDropdown();
+        state.searchTab = 'all';
+        searchDebounce = setTimeout(runSearch, 180);
+      }
+    });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSearchDropdown();
+        searchInput.blur();
+        return;
+      }
+      if (state.searchDropdownOpen && state.recentSearches.length > 0) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.searchDropdownActiveIdx = (state.searchDropdownActiveIdx + 1) % state.recentSearches.length;
+          renderSearchDropdown();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.searchDropdownActiveIdx = state.searchDropdownActiveIdx <= 0
+            ? state.recentSearches.length - 1
+            : state.searchDropdownActiveIdx - 1;
+          renderSearchDropdown();
+          return;
+        }
+        if (e.key === 'Enter' && state.searchDropdownActiveIdx >= 0) {
+          e.preventDefault();
+          const chosen = state.recentSearches[state.searchDropdownActiveIdx];
+          if (chosen) activateRecentSearch(chosen.id);
+          return;
+        }
+      }
+      if (e.key === 'Enter') {
+        closeSearchDropdown();
+        clearTimeout(searchDebounce);
+        if (state.searchQuery.trim()) {
+          state.searchTab = 'all';
+          runSearch();
+        }
+      }
     });
     clearBtn.addEventListener('click', () => {
       searchInput.value = '';
       state.searchQuery = '';
-      clearBtn.classList.add('hidden');
+      state.searchTab = 'all';
+      updateSearchPillState();
       runSearch();
+      searchInput.focus();
+      openSearchDropdown();
     });
 
     // Top bar actions
@@ -2313,7 +3387,7 @@
       applyState(res.state);
     });
 
-    // Progress slider seeking (both Real Audio & Simulated Playback!)
+    // Progress slider seeking (Real Audio, YouTube Full Stream & Simulated Playback)
     const progSlider = document.getElementById('progress-slider');
     progSlider.addEventListener('input', () => {
       state.isSeeking = true;
@@ -2321,7 +3395,13 @@
       document.getElementById('progress-fill').style.width = `${pct}%`;
       const song = state.data?.playback?.currentSong;
       if (song) {
-        const total = (song.hasAudio && Number.isFinite(audioEl.duration) && audioEl.duration > 0) ? audioEl.duration : song.durationSec;
+        let total = song.durationSec;
+        if (song.hasAudio && isYtUrl(song.audioUrl) && state.ytReady && state.ytPlayer) {
+          const ytDur = Number(state.ytPlayer.getDuration()) || 0;
+          if (ytDur > 0) total = ytDur;
+        } else if (song.hasAudio && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          total = audioEl.duration;
+        }
         document.getElementById('time-current').textContent = formatTime((pct / 100) * total);
       }
     });
@@ -2329,7 +3409,15 @@
       const pct = Number(progSlider.value);
       const song = state.data?.playback?.currentSong;
       if (song) {
-        if (song.hasAudio && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        if (song.hasAudio && isYtUrl(song.audioUrl) && state.ytReady && state.ytPlayer) {
+          const ytDur = Number(state.ytPlayer.getDuration()) || 0;
+          const total = ytDur > 0 ? ytDur : song.durationSec;
+          try {
+            state.ytPlayer.seekTo((pct / 100) * total, true);
+          } catch (err) {
+            console.warn('YouTube seek error:', err);
+          }
+        } else if (song.hasAudio && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
           audioEl.currentTime = (pct / 100) * audioEl.duration;
         } else {
           state.simElapsed = (pct / 100) * song.durationSec;
@@ -2345,11 +3433,25 @@
       state.volume = Number(volSlider.value);
       state.muted = state.volume === 0;
       audioEl.volume = state.volume;
+      if (state.ytReady && state.ytPlayer) {
+        try {
+          state.ytPlayer.setVolume(Math.round(state.volume * 100));
+        } catch (err) {
+          // Ignore volume errors
+        }
+      }
       volFill.style.width = `${state.volume * 100}%`;
     });
     document.getElementById('btn-mute').addEventListener('click', () => {
       state.muted = !state.muted;
       audioEl.volume = state.muted ? 0 : state.volume;
+      if (state.ytReady && state.ytPlayer) {
+        try {
+          state.ytPlayer.setVolume(state.muted ? 0 : Math.round(state.volume * 100));
+        } catch (err) {
+          // Ignore volume errors
+        }
+      }
       volFill.style.width = state.muted ? '0%' : `${state.volume * 100}%`;
       volSlider.value = state.muted ? 0 : state.volume;
     });
@@ -2407,6 +3509,25 @@
           audioFile: uploadedAudioFile
         };
 
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2500);
+          const ytRes = await fetch(
+            `/api/online/ytmusic?q=${encodeURIComponent(payload.title + ' ' + payload.artist)}`,
+            { signal: ctrl.signal }
+          );
+          clearTimeout(timer);
+          if (ytRes.ok) {
+            const ytData = await ytRes.json();
+            const firstMatch = parseYtMusicTracks(ytData, 1)[0];
+            if (firstMatch && firstMatch.artworkUrl) {
+              payload.artworkUrl = firstMatch.artworkUrl;
+            }
+          }
+        } catch (_) {
+          // Best-effort artwork lookup; ignore timeouts/network errors
+        }
+
         const res = await apiPost('/api/songs', payload);
         applyState(res.state);
         form.reset();
@@ -2451,9 +3572,24 @@
       }
     });
 
-    // Keyboard shortcuts (Space = play/pause when not typing in input)
+    // Keyboard shortcuts (Ctrl+Shift+L / Ctrl+K focus search, Space play/pause, Ctrl+Z undo)
     document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && ((e.shiftKey && e.key.toLowerCase() === 'l') || (!e.shiftKey && e.key.toLowerCase() === 'k'))) {
+        e.preventDefault();
+        const input = document.getElementById('global-search-input');
+        if (input) {
+          input.focus();
+          if (input.value.trim() === '') openSearchDropdown();
+          else input.select();
+        }
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"][tabindex="0"]')) {
+        e.preventDefault();
+        e.target.click();
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         document.getElementById('btn-play-pause').click();
@@ -2465,6 +3601,7 @@
   }
 
   // ==================== BOOTSTRAP ====================
+  loadRecentSearches();
   bindStaticControls();
   fetchFullState().then(() => {
     loadOnlineFeed();

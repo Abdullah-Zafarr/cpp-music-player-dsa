@@ -1,4 +1,7 @@
 #include "HttpServer.h"
+#ifdef _WIN32
+#include <winhttp.h>
+#endif
 #include "../core/Benchmark.h"
 #include "../core/Persistence.h"
 #include "JsonUtil.h"
@@ -39,6 +42,91 @@ bool sendAll(SOCKET sock, const char* data, size_t len) {
         sentTotal += static_cast<size_t>(sent);
     }
     return true;
+}
+
+bool postYouTubeMusicSearch(const std::string& query, std::string& outBody) {
+    outBody.clear();
+#ifdef _WIN32
+    std::string payload =
+        "{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20240101.01.00\"}},"
+        "\"query\":" + JsonUtil::str(query) + ","
+        "\"params\":\"EgWKAQIIAWoMEAMQBBAJEAoQBRAV\"}";
+
+    HINTERNET hSession = WinHttpOpen(
+        L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+        WINHTTP_NO_PROXY_NAME,
+        WINHTTP_NO_PROXY_BYPASS,
+        0);
+    if (!hSession) return false;
+
+    WinHttpSetTimeouts(hSession, 4000, 4000, 5000, 8000);
+
+    HINTERNET hConnect = WinHttpConnect(hSession, L"music.youtube.com", INTERNET_DEFAULT_HTTPS_PORT, 0);
+    if (!hConnect) {
+        WinHttpCloseHandle(hSession);
+        return false;
+    }
+
+    HINTERNET hRequest = WinHttpOpenRequest(
+        hConnect,
+        L"POST",
+        L"/youtubei/v1/search?prettyPrint=false",
+        nullptr,
+        WINHTTP_NO_REFERER,
+        WINHTTP_DEFAULT_ACCEPT_TYPES,
+        WINHTTP_FLAG_SECURE);
+    if (!hRequest) {
+        WinHttpCloseHandle(hConnect);
+        WinHttpCloseHandle(hSession);
+        return false;
+    }
+
+    const wchar_t* headers = L"Content-Type: application/json\r\nOrigin: https://music.youtube.com\r\n";
+    BOOL sent = WinHttpSendRequest(
+        hRequest,
+        headers,
+        static_cast<DWORD>(std::wcslen(headers)),
+        reinterpret_cast<LPVOID>(const_cast<char*>(payload.data())),
+        static_cast<DWORD>(payload.size()),
+        static_cast<DWORD>(payload.size()),
+        0);
+
+    bool ok = false;
+    if (sent && WinHttpReceiveResponse(hRequest, nullptr)) {
+        DWORD statusCode = 0;
+        DWORD statusSize = sizeof(statusCode);
+        if (WinHttpQueryHeaders(
+                hRequest,
+                WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                WINHTTP_HEADER_NAME_BY_INDEX,
+                &statusCode,
+                &statusSize,
+                WINHTTP_NO_HEADER_INDEX) && statusCode == 200) {
+            DWORD bytesAvailable = 0;
+            while (WinHttpQueryDataAvailable(hRequest, &bytesAvailable) && bytesAvailable > 0) {
+                std::string chunk(bytesAvailable, '\0');
+                DWORD bytesRead = 0;
+                if (!WinHttpReadData(hRequest, &chunk[0], bytesAvailable, &bytesRead)) {
+                    outBody.clear();
+                    break;
+                }
+                if (bytesRead == 0) break;
+                chunk.resize(bytesRead);
+                outBody.append(chunk);
+            }
+            ok = !outBody.empty();
+        }
+    }
+
+    WinHttpCloseHandle(hRequest);
+    WinHttpCloseHandle(hConnect);
+    WinHttpCloseHandle(hSession);
+    return ok;
+#else
+    (void)query;
+    return false;
+#endif
 }
 
 } // namespace
@@ -575,6 +663,21 @@ std::string HttpServer::routeApi(const HttpRequest& req, int& statusCode, std::s
         return serializeDsaInspect();
     }
 
+    // GET /api/online/ytmusic?q=...
+    if (method == "GET" && path == "/api/online/ytmusic") {
+        std::string q = getQueryParam(req.query, "q", "");
+        if (q.empty()) {
+            return "{\"contents\":null}";
+        }
+        std::string ytJson;
+        if (!postYouTubeMusicSearch(q, ytJson)) {
+            statusCode = 502;
+            return "{\"error\":\"YouTube Music search unavailable\"}";
+        }
+        contentType = "application/json; charset=utf-8";
+        return ytJson;
+    }
+
     // POST /api/upload-audio?filename=...
     if (method == "POST" && path == "/api/upload-audio") {
         std::string rawName = getQueryParam(req.query, "filename", "uploaded_track.mp3");
@@ -620,9 +723,18 @@ std::string HttpServer::routeApi(const HttpRequest& req, int& statusCode, std::s
         if (!streamUrl.empty()) {
             const dsa::DynamicArray<core::Song>& lib = engine_.getLibrary();
             for (int i = 0; i < lib.size(); ++i) {
-                if (lib[i].streamUrl == streamUrl ||
-                    (dsa::toLowerCopy(lib[i].title) == dsa::toLowerCopy(title) &&
-                     dsa::toLowerCopy(lib[i].artist) == dsa::toLowerCopy(artist))) {
+                bool sameStream = (lib[i].streamUrl == streamUrl);
+                bool sameTrack = (dsa::toLowerCopy(lib[i].title) == dsa::toLowerCopy(title) &&
+                                  dsa::toLowerCopy(lib[i].artist) == dsa::toLowerCopy(artist));
+                if (sameStream || sameTrack) {
+                    bool existingIsItunes = (lib[i].streamUrl.find("itunes.apple.com") != std::string::npos);
+                    bool incomingIsItunes = (streamUrl.find("itunes.apple.com") != std::string::npos);
+                    if (sameTrack && existingIsItunes && !incomingIsItunes) {
+                        engine_.upgradeSongStream(lib[i].id, streamUrl, artworkUrl, duration);
+                        engine_.saveToDisk();
+                        const core::Song* updated = engine_.getSongById(lib[i].id);
+                        return "{\"ok\":true,\"upgraded\":true,\"song\":" + serializeSong(*updated) + ",\"state\":" + serializeFullState() + "}";
+                    }
                     return "{\"ok\":true,\"alreadyExists\":true,\"song\":" + serializeSong(lib[i]) + ",\"state\":" + serializeFullState() + "}";
                 }
             }

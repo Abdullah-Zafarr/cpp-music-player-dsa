@@ -1,24 +1,26 @@
 # SOUNDSPACE_LIBRARY_V1
-1|Midnight Pulse (Real Audio)|Lumen & Static|After Hours Telemetry|Electronic|14|midnight_pulse.wav|#5038a0|1|4||
-2|Velvet Horizon (Real Audio)|Sora Vance|Nocturne Echoes|Lo-Fi|14|velvet_horizon.wav|#1e3264|1|4||
-3|Deep Focus Ambient (Real Audio)|Kairo Synthesis|Code & Flow|Classical|14|deep_focus_ambient.wav|#006450|0|2||
-4|Blinding Skyline|The Midnight Club|Neon Boulevard|Pop|200||#e8115b|1|4||
-5|Starlight Overdrive|Nova Arcade|Synthwave Chronicles|Electronic|224||#8d67ab|0|0||
-6|Electric Avenue Dreams|Zayn Mercer|City Lights|Pop|189||#dc148c|0|1||
-7|Binary Rain|Algorithmic Beats|Stack Overflow Sessions|Lo-Fi|162||#477d95|1|2||
-8|Crimson Guitars|The Velvet Sparks|Analog Heart|Rock|246||#d84000|0|0||
-9|Golden Hour Flow|Kendra Miles|Crown & Rhythm|Hip-Hop|195||#ba5d07|0|0||
-10|Blue Note at 2AM|Miles & Quartet|Manhattan Rain|Jazz|274||#0d73ec|1|0||
-11|Paper Planes & Coffee|Clara June|Sunday Morning|Indie|211||#27856a|0|0||
-12|Nocturne in C Minor|Elena Rostova|Modern Solo Piano|Classical|258||#6b4c9a|0|0||
-13|Hyperdrive Telemetry|Cyberdrift|Zero Latency|Electronic|183||#1db954|0|0||
-14|Gravity Falls Softly|Hollow Pines|Fireside Tapes|Indie|229||#b02897|0|0||
-15|Concrete Jungle Bars|Rico Voss|Southside Chronicles|Hip-Hop|204||#e13300|0|0||
-16|Thunder on Highway 9|Iron Mirage|Desert Storm|Rock|262||#9e1c34|0|0||
-17|Lo-Fi Study Loop 04|Chilled Kestrel|Late Night DSA|Lo-Fi|154||#2d46b9|0|0||
-18|Emerald Reflections|Sora Vance|Nocturne Echoes|Jazz|238||#148a08|0|0||
-19|Yellow|Coldplay|Parachutes|Alternative|269||#1db954|0|1|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/f3/1a/66f31a76-a6ed-cb4c-f353-23310a7ae9a8/mzaf_10593596652344378873.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/93/8c/f5938c49-964c-31d1-4b33-78b634f71fb7/190295978075.jpg/300x300bb.jpg
-20|Tere Pyar Main|Kaavish|Gunkali (Original Score)|Soundtrack|303||#1db954|0|5|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/56/67/b756671f-656d-3ca0-5c80-20fbdaa03b42/mzaf_3479739561275001525.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/2c/b1/ed/2cb1ed46-6c05-6b4c-b372-8a57fb957bd4/859748851470_cover.jpg/300x300bb.jpg
-21|O Yaara|Abdul Hannan & Kaavish|O Yaara - Single|Pop|276||#e8115b|0|4|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/a7/4b/31a74b8e-2e16-18f3-a497-cd7ad8cb32e9/mzaf_7778139090295969465.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/5c/5b/085c5bec-334d-8ca1-8cf9-fe03e1834699/085365609075.jpg/300x300bb.jpg
-22|Faasle|Kaavish & Qurat-ul-Ain Balouch|Coke Studio Season 10: Episode 2 - EP|Worldwide|311||#5038a0|0|2|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/63/66/34/63663491-ae7c-a024-a036-39300c2d0e43/mzaf_13401742672969010357.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/21/d0/eb/21d0ebcd-341f-35be-d9ac-650c83dfea24/191924170792.jpg/300x300bb.jpg
-23|Loosing Interest (feat. Shiloh Dynasty)|timmies|Passion & Confusion (feat. Shiloh Dynasty) - EP|Hip-Hop/Rap|118||#1db954|0|1|https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e6/b9/5d/e6b95d75-57bc-4c27-33f0-e352ada17257/mzaf_13714947453157929524.plus.aac.p.m4a|https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/30/8c/60/308c6005-8008-add1-9ac8-527434913c77/cover.jpg/300x300bb.jpg
+1|Midnight Pulse (Real Audio)|Lumen & Static|After Hours Telemetry|Electronic|14|midnight_pulse.wav|#5038a0|1|4||https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/7b/b8/d6/7bb8d640-dfdc-1473-3948-4060af9a3819/804297820828.jpg/300x300bb.jpg
+2|Velvet Horizon (Real Audio)|Sora Vance|Nocturne Echoes|Lo-Fi|14|velvet_horizon.wav|#1e3264|1|4||https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/81/92/29/81922931-16a5-01ef-4d44-5e6846f77ca7/509.jpg/300x300bb.jpg
+3|Deep Focus Ambient (Real Audio)|Kairo Synthesis|Code & Flow|Classical|14|deep_focus_ambient.wav|#006450|0|2||https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/ef/1d/a5/ef1da57b-d7f9-fc43-c605-1ee2370d65bc/055120211263.png/300x300bb.jpg
+4|Starboy (feat. Daft Punk)|The Weeknd|Starboy|Pop|230||#e8115b|1|4|yt:3_g2un5M350|https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/b5/92/bb/b592bb72-52e3-e756-9b26-9f56d08f47ab/16UMGIM67864.rgb.jpg/300x300bb.jpg
+5|Midnight City|M83|Hurry up, We're Dreaming|Electronic|244||#8d67ab|0|0|yt:K8v_DaCcORQ|https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/73/c6/ed/73c6edb3-924c-27f0-28f8-1470906d6780/cover.jpg/300x300bb.jpg
+6|Nightcall|Kavinsky|Nightcall|Electronic|258||#dc148c|0|1|yt:LfgNorryffc|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/c1/2d/fe/c12dfe8f-cdf6-e179-d69a-8ec35f760266/00602537248681.rgb.jpg/300x300bb.jpg
+7|Snowfall|Oneheart & reidenshi|Snowfall - Single|Lo-Fi|124||#477d95|1|2|yt:OtLcqr3RQJY|https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c3/3d/f1/c33df11e-1244-3f80-672c-9b7f88010f17/1963620475841_cover.jpg/300x300bb.jpg
+8|Do I Wanna Know?|Arctic Monkeys|AM|Rock|272||#d84000|0|0|yt:pqrUQrAcfo4|https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/69/9c/b5/699cb5d6-115c-ff73-9d26-e57ea4350d72/887828031795.png/300x300bb.jpg
+9|HUMBLE.|Kendrick Lamar|DAMN.|Hip-Hop|177||#ba5d07|0|0|yt:H4RELGc9su8|https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/ab/16/ef/ab16efe9-e7f1-66ec-021c-5592a23f0f9e/17UMGIM88793.rgb.jpg/300x300bb.jpg
+10|Take Five|Dave Brubeck|Dave Brubeck's Greatest Hits|Jazz|324||#0d73ec|1|0|yt:ryA6eHZNnXY|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/c3/32/c0/c332c05b-d589-c64f-7ba4-c3633fe75e3f/mzi.uusqmfyq.jpg/300x300bb.jpg
+11|Apocalypse|Cigarettes After Sex|Cigarettes After Sex|Indie|290||#27856a|0|0|yt:DdI598gKkKw|https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/300x300bb.jpg
+12|Experience|Ludovico Einaudi|In a Time Lapse|Classical|315||#6b4c9a|0|0|yt:2MHsDNV9lgY|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/13/fd/7b/13fd7bfd-125a-4493-dc85-96aef9c25562/12UMGIM65023.rgb.jpg/300x300bb.jpg
+13|Instant Crush|Daft Punk & Julian Casablancas|Random Access Memories|Electronic|338||#1db954|0|0|yt:khnokW3Mw24|https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e8/43/5f/e8435ffa-b6b9-b171-40ab-4ff3959ab661/886443919266.jpg/300x300bb.jpg
+14|Sweater Weather|The Neighbourhood|I Love You.|Indie|240||#b02897|0|0|yt:cULQhvuq1Zc|https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/28/71/00/287100fb-5c31-0195-5343-e6b3625886d0/886443969834.jpg/300x300bb.jpg
+15|SICKO MODE|Travis Scott|ASTROWORLD|Hip-Hop|313||#e13300|0|0|yt:NQbkGDoD7B0|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/e7/49/8f/e7498f65-df8f-bead-d6e3-2a8d4d642a79/886447235317.jpg/300x300bb.jpg
+16|Bohemian Rhapsody|Queen|A Night At The Opera|Rock|354||#9e1c34|0|0|yt:BSTsnWoslP4|https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8b/0a/ea/8b0aea60-6f4a-195b-5958-cdf459c2333b/602527644271.jpg/300x300bb.jpg
+17|Cornfield Chase|Hans Zimmer|Interstellar (Original Motion Picture Soundtrack)|Classical|127||#2d46b9|0|0|yt:7GlsxNI4LVI|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f4/5b/73/f45b735a-8d7a-9713-b217-0f8e1593c28b/794043201943.jpg/300x300bb.jpg
+18|So What|Miles Davis|Kind of Blue|Jazz|548||#148a08|0|0|yt:9rD3zdscDRQ|https://is1-ssl.mzstatic.com/image/thumb/Music/7f/9f/d6/mzi.vtnaewef.jpg/300x300bb.jpg
+19|Yellow|Coldplay|Parachutes|Alternative|269||#1db954|0|1|yt:9qnqYL0eNNI|https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/93/8c/f5938c49-964c-31d1-4b33-78b634f71fb7/190295978075.jpg/300x300bb.jpg
+20|Tere Pyar Main|Kaavish|Gunkali (Original Score)|Soundtrack|303||#1db954|0|5|yt:d1neWwouL78|https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/2c/b1/ed/2cb1ed46-6c05-6b4c-b372-8a57fb957bd4/859748851470_cover.jpg/300x300bb.jpg
+21|O Yaara|Abdul Hannan & Kaavish|O Yaara - Single|Pop|276||#e8115b|0|4|yt:8AvgNeCOFQs|https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/08/5c/5b/085c5bec-334d-8ca1-8cf9-fe03e1834699/085365609075.jpg/300x300bb.jpg
+22|Faasle|Kaavish & Qurat-ul-Ain Balouch|Coke Studio Season 10: Episode 2 - EP|Worldwide|311||#5038a0|0|2|yt:ZXtsN7G28Xw|https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/21/d0/eb/21d0ebcd-341f-35be-d9ac-650c83dfea24/191924170792.jpg/300x300bb.jpg
+23|Loosing Interest (feat. Shiloh Dynasty)|timmies|Passion & Confusion (feat. Shiloh Dynasty) - EP|Hip-Hop/Rap|118||#1db954|0|1|yt:IVdBIDSq-9Q|https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/30/8c/60/308c6005-8008-add1-9ac8-527434913c77/cover.jpg/300x300bb.jpg
+24|Bhool|Murtaza Qizilbash|Bhool - Single|Alternative|245||#1db954|0|6|yt:J03k42UlJVE|https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/99/0f/2f/990f2ff1-f154-49ec-6fa7-a98c7a53a743/artwork.jpg/300x300bb.jpg
+25|Bhool Bhulaiyaa|Pritam & Neeraj Shridhar|Bhool Bhulaiyaa (Original Motion Picture Soundtrack)|Bollywood|325||#5038a0|0|1|yt:sTZiSQ1PZ9g|https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/eb/1b/38/eb1b3835-41fd-de2e-2550-4e9780fa6443/8902894623056_cover.jpg/300x300bb.jpg

@@ -1,6 +1,6 @@
 @echo off
 echo Building SoundSpace (C++14 Manual DSA Engine + HTTP Server)...
-g++ -std=c++14 -O2 -Wall -Wextra src/main.cpp src/core/SoundSpaceEngine.cpp src/core/Persistence.cpp src/core/Benchmark.cpp src/server/HttpServer.cpp -o soundspace.exe -lws2_32
+g++ -std=c++14 -O2 -Wall -Wextra src/main.cpp src/core/SoundSpaceEngine.cpp src/core/Persistence.cpp src/core/Benchmark.cpp src/server/HttpServer.cpp -o soundspace.exe -lws2_32 -lwinhttp
 if %ERRORLEVEL% NEQ 0 (
     echo Build FAILED!
     exit /b %ERRORLEVEL%
