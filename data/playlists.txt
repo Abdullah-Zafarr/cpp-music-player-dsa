@@ -1,5 +1,6 @@
 # SOUNDSPACE_PLAYLISTS_V1
-1|Midnight Drive|Synth-heavy late night cruisers and neon beats.|#5038a0|1,4,5,6,13
-2|Deep Focus Coding|Calm lo-fi, ambient chords, and classical flow for DSA sessions.|#006450|2,3,7,12,17
-3|Top Hits 2026|High-energy essentials across pop, hip-hop, and rock.|#e8115b|4,8,9,15,16
-4|Late Night Jazz & Indie|Warm acoustic textures and smoky blue notes.|#1e3264|10,11,14,18
+2|Peak TV Girl|Hypnotic indie pop, sample-heavy heartbreak, and French Exit classics.|#e8115b|30,31,32,33,34,35,36,37,38,39
+5|Melancholic Kaavish|Soulful acoustic ballads and timeless Pakistani indie melodies.|#0d73ec|20,21,22,26,27,28,29
+6|Atif Aslam Classics|Iconic Bollywood ballads and unforgettable vocal anthems.|#ff7a18|40,41,42,43,44,45,51,52,53,54
+7|Goat Qazilbash|Murtaza Qizilbash essentials — raw emotion, acoustic warmth, and late-night indie.|#1db954|24,46,47,48,49,50
+8|Don't Listen at 3AM|Decalius — Dehumanizing Loneliness. Bleak, atmospheric late-night DSBM.|#1e3264|55,56,57,58,59,60
