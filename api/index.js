@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const STATE_FILE = '/tmp/soundspace_vercel_state.json';
+const STATE_FILE = '/tmp/soundspace_vercel_state_v2.json';
 
 const COVER_PALETTE = [
   '#1db954', '#5038a0', '#e8115b', '#1e3264', '#dc148c',
@@ -14,25 +14,38 @@ const COVER_PALETTE = [
 
 function createDefaultState() {
   const library = [
-    { id: 1, title: 'Midnight Pulse', artist: 'Lumen & Static', album: 'After Hours Telemetry', genre: 'Electronic', durationSec: 194, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#5038a0', liked: true, playCount: 2 },
-    { id: 2, title: 'Velvet Horizon', artist: 'Sora Vance', album: 'Nocturne Echoes', genre: 'Lo-Fi', durationSec: 178, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#1e3264', liked: true, playCount: 1 },
-    { id: 3, title: 'Deep Focus Ambient', artist: 'Kairo Synthesis', album: 'Code & Flow', genre: 'Classical', durationSec: 215, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#006450', liked: false, playCount: 0 },
-    { id: 4, title: 'Blinding Skyline', artist: 'The Midnight Club', album: 'Neon Boulevard', genre: 'Pop', durationSec: 200, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#e8115b', liked: true, playCount: 1 },
-    { id: 5, title: 'Starlight Overdrive', artist: 'Nova Arcade', album: 'Synthwave Chronicles', genre: 'Electronic', durationSec: 224, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#8d67ab', liked: false, playCount: 0 },
-    { id: 6, title: 'Electric Avenue Dreams', artist: 'Zayn Mercer', album: 'City Lights', genre: 'Pop', durationSec: 189, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#dc148c', liked: false, playCount: 0 },
-    { id: 7, title: 'Binary Rain', artist: 'Algorithmic Beats', album: 'Stack Overflow Sessions', genre: 'Lo-Fi', durationSec: 162, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#477d95', liked: true, playCount: 0 },
-    { id: 8, title: 'Crimson Guitars', artist: 'The Velvet Sparks', album: 'Analog Heart', genre: 'Rock', durationSec: 246, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#d84000', liked: false, playCount: 0 },
-    { id: 9, title: 'Golden Hour Flow', artist: 'Kendra Miles', album: 'Crown & Rhythm', genre: 'Hip-Hop', durationSec: 195, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#ba5d07', liked: false, playCount: 0 },
-    { id: 10, title: 'Blue Note at 2AM', artist: 'Miles & Quartet', album: 'Manhattan Rain', genre: 'Jazz', durationSec: 274, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#0d73ec', liked: true, playCount: 0 },
-    { id: 11, title: 'Paper Planes & Coffee', artist: 'Clara June', album: 'Sunday Morning', genre: 'Indie', durationSec: 211, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#27856a', liked: false, playCount: 0 },
-    { id: 12, title: 'Nocturne in C Minor', artist: 'Elena Rostova', album: 'Modern Solo Piano', genre: 'Classical', durationSec: 258, audioFile: '', streamUrl: '', artworkUrl: '', coverColor: '#6b4c9a', liked: false, playCount: 0 }
+    { id: 1, title: 'Midnight Pulse (Real Audio)', artist: 'Lumen & Static', album: 'After Hours Telemetry', genre: 'Electronic', durationSec: 14, audioFile: 'midnight_pulse.mp3', streamUrl: '', artworkUrl: '/covers/song_1.webp', coverColor: '#5038a0', liked: true, playCount: 4 },
+    { id: 2, title: 'Velvet Horizon (Real Audio)', artist: 'Sora Vance', album: 'Nocturne Echoes', genre: 'Lo-Fi', durationSec: 14, audioFile: 'velvet_horizon.mp3', streamUrl: '', artworkUrl: '/covers/song_2.webp', coverColor: '#1e3264', liked: true, playCount: 4 },
+    { id: 3, title: 'Deep Focus Ambient (Real Audio)', artist: 'Kairo Synthesis', album: 'Code & Flow', genre: 'Classical', durationSec: 14, audioFile: 'deep_focus_ambient.mp3', streamUrl: '', artworkUrl: '/covers/song_3.webp', coverColor: '#006450', liked: false, playCount: 2 },
+    { id: 4, title: 'Starboy (feat. Daft Punk)', artist: 'The Weeknd', album: 'Starboy', genre: 'Pop', durationSec: 230, audioFile: '', streamUrl: 'yt:3_g2un5M350', artworkUrl: '/covers/song_4.webp', coverColor: '#e8115b', liked: true, playCount: 4 },
+    { id: 5, title: 'Midnight City', artist: 'M83', album: "Hurry up, We're Dreaming", genre: 'Electronic', durationSec: 244, audioFile: '', streamUrl: 'yt:K8v_DaCcORQ', artworkUrl: '/covers/song_5.webp', coverColor: '#8d67ab', liked: false, playCount: 0 },
+    { id: 6, title: 'Nightcall', artist: 'Kavinsky', album: 'Nightcall', genre: 'Electronic', durationSec: 258, audioFile: '', streamUrl: 'yt:LfgNorryffc', artworkUrl: '/covers/song_6.webp', coverColor: '#dc148c', liked: false, playCount: 1 },
+    { id: 7, title: 'Snowfall', artist: 'Oneheart & reidenshi', album: 'Snowfall - Single', genre: 'Lo-Fi', durationSec: 124, audioFile: '', streamUrl: 'yt:OtLcqr3RQJY', artworkUrl: '/covers/song_7.webp', coverColor: '#477d95', liked: true, playCount: 2 },
+    { id: 8, title: 'Do I Wanna Know?', artist: 'Arctic Monkeys', album: 'AM', genre: 'Rock', durationSec: 272, audioFile: '', streamUrl: 'yt:pqrUQrAcfo4', artworkUrl: '/covers/song_8.webp', coverColor: '#d84000', liked: false, playCount: 0 },
+    { id: 9, title: 'HUMBLE.', artist: 'Kendrick Lamar', album: 'DAMN.', genre: 'Hip-Hop', durationSec: 177, audioFile: '', streamUrl: 'yt:H4RELGc9su8', artworkUrl: '/covers/song_9.webp', coverColor: '#ba5d07', liked: false, playCount: 0 },
+    { id: 10, title: 'Take Five', artist: 'Dave Brubeck', album: "Dave Brubeck's Greatest Hits", genre: 'Jazz', durationSec: 324, audioFile: '', streamUrl: 'yt:ryA6eHZNnXY', artworkUrl: '/covers/song_10.webp', coverColor: '#0d73ec', liked: true, playCount: 0 },
+    { id: 11, title: 'Apocalypse', artist: 'Cigarettes After Sex', album: 'Cigarettes After Sex', genre: 'Indie', durationSec: 290, audioFile: '', streamUrl: 'yt:DdI598gKkKw', artworkUrl: '/covers/song_11.webp', coverColor: '#27856a', liked: false, playCount: 0 },
+    { id: 12, title: 'Experience', artist: 'Ludovico Einaudi', album: 'In a Time Lapse', genre: 'Classical', durationSec: 315, audioFile: '', streamUrl: 'yt:2MHsDNV9lgY', artworkUrl: '/covers/song_12.webp', coverColor: '#6b4c9a', liked: false, playCount: 0 },
+    { id: 13, title: 'Instant Crush', artist: 'Daft Punk & Julian Casablancas', album: 'Random Access Memories', genre: 'Electronic', durationSec: 338, audioFile: '', streamUrl: 'yt:khnokW3Mw24', artworkUrl: '/covers/song_13.webp', coverColor: '#1db954', liked: false, playCount: 0 },
+    { id: 14, title: 'Sweater Weather', artist: 'The Neighbourhood', album: 'I Love You.', genre: 'Indie', durationSec: 240, audioFile: '', streamUrl: 'yt:cULQhvuq1Zc', artworkUrl: '/covers/song_14.webp', coverColor: '#b02897', liked: false, playCount: 0 },
+    { id: 15, title: 'SICKO MODE', artist: 'Travis Scott', album: 'ASTROWORLD', genre: 'Hip-Hop', durationSec: 313, audioFile: '', streamUrl: 'yt:NQbkGDoD7B0', artworkUrl: '/covers/song_15.webp', coverColor: '#e13300', liked: false, playCount: 0 },
+    { id: 16, title: 'Bohemian Rhapsody', artist: 'Queen', album: 'A Night At The Opera', genre: 'Rock', durationSec: 354, audioFile: '', streamUrl: 'yt:BSTsnWoslP4', artworkUrl: '/covers/song_16.webp', coverColor: '#9e1c34', liked: false, playCount: 0 },
+    { id: 17, title: 'Cornfield Chase', artist: 'Hans Zimmer', album: 'Interstellar (Original Motion Picture Soundtrack)', genre: 'Classical', durationSec: 127, audioFile: '', streamUrl: 'yt:7GlsxNI4LVI', artworkUrl: '/covers/song_17.webp', coverColor: '#2d46b9', liked: false, playCount: 0 },
+    { id: 18, title: 'So What', artist: 'Miles Davis', album: 'Kind of Blue', genre: 'Jazz', durationSec: 548, audioFile: '', streamUrl: 'yt:9rD3zdscDRQ', artworkUrl: '/covers/song_18.webp', coverColor: '#148a08', liked: false, playCount: 0 },
+    { id: 19, title: 'Yellow', artist: 'Coldplay', album: 'Parachutes', genre: 'Alternative', durationSec: 269, audioFile: '', streamUrl: 'yt:9qnqYL0eNNI', artworkUrl: '/covers/song_19.webp', coverColor: '#1db954', liked: false, playCount: 1 },
+    { id: 20, title: 'Tere Pyar Main', artist: 'Kaavish', album: 'Gunkali (Original Score)', genre: 'Soundtrack', durationSec: 303, audioFile: '', streamUrl: 'yt:d1neWwouL78', artworkUrl: '/covers/song_20.webp', coverColor: '#1db954', liked: false, playCount: 5 },
+    { id: 21, title: 'O Yaara', artist: 'Abdul Hannan & Kaavish', album: 'O Yaara - Single', genre: 'Pop', durationSec: 276, audioFile: '', streamUrl: 'yt:8AvgNeCOFQs', artworkUrl: '/covers/song_21.webp', coverColor: '#e8115b', liked: false, playCount: 4 },
+    { id: 22, title: 'Faasle', artist: 'Kaavish & Qurat-ul-Ain Balouch', album: 'Coke Studio Season 10: Episode 2 - EP', genre: 'Worldwide', durationSec: 311, audioFile: '', streamUrl: 'yt:ZXtsN7G28Xw', artworkUrl: '/covers/song_22.webp', coverColor: '#5038a0', liked: false, playCount: 2 },
+    { id: 23, title: 'Loosing Interest (feat. Shiloh Dynasty)', artist: 'timmies', album: 'Passion & Confusion (feat. Shiloh Dynasty) - EP', genre: 'Hip-Hop/Rap', durationSec: 118, audioFile: '', streamUrl: 'yt:IVdBIDSq-9Q', artworkUrl: '/covers/song_23.webp', coverColor: '#1db954', liked: false, playCount: 1 },
+    { id: 24, title: 'Bhool', artist: 'Murtaza Qizilbash', album: 'Bhool - Single', genre: 'Alternative', durationSec: 245, audioFile: '', streamUrl: 'yt:J03k42UlJVE', artworkUrl: '/covers/song_24.webp', coverColor: '#1db954', liked: false, playCount: 6 },
+    { id: 25, title: 'Bhool Bhulaiyaa', artist: 'Pritam & Neeraj Shridhar', album: 'Bhool Bhulaiyaa (Original Motion Picture Soundtrack)', genre: 'Bollywood', durationSec: 325, audioFile: '', streamUrl: 'yt:sTZiSQ1PZ9g', artworkUrl: '/covers/song_25.webp', coverColor: '#5038a0', liked: false, playCount: 1 }
   ];
 
   const playlists = [
-    { id: 1, name: 'Midnight Drive', description: 'Synth-heavy late night cruisers and neon beats.', accentColor: '#5038a0', trackIds: [1, 4, 5, 6] },
-    { id: 2, name: 'Deep Focus Coding', description: 'Calm lo-fi, ambient chords, and classical flow for DSA sessions.', accentColor: '#006450', trackIds: [2, 3, 7, 12] },
-    { id: 3, name: 'Top Hits 2026', description: 'High-energy essentials across pop, hip-hop, and rock.', accentColor: '#e8115b', trackIds: [4, 8, 9] },
-    { id: 4, name: 'Late Night Jazz & Indie', description: 'Warm acoustic textures and smoky blue notes.', accentColor: '#1e3264', trackIds: [10, 11] }
+    { id: 1, name: 'Midnight Drive', description: 'Synth-heavy late night cruisers and neon beats.', accentColor: '#5038a0', trackIds: [1, 4, 5, 6, 13] },
+    { id: 2, name: 'Deep Focus Coding', description: 'Calm lo-fi, ambient chords, and classical flow for DSA sessions.', accentColor: '#006450', trackIds: [2, 3, 7, 12, 17] },
+    { id: 3, name: 'Top Hits 2026', description: 'High-energy essentials across pop, hip-hop, and rock.', accentColor: '#e8115b', trackIds: [4, 8, 9, 15, 16] },
+    { id: 4, name: 'Late Night Jazz & Indie', description: 'Warm acoustic textures and smoky blue notes.', accentColor: '#1e3264', trackIds: [10, 11, 14, 18] }
   ];
 
   return {
@@ -43,7 +56,7 @@ function createDefaultState() {
     nextSeq: 2,
     historyStack: [],
     undoStack: [],
-    nextSongId: 13,
+    nextSongId: 26,
     nextPlaylistId: 5,
     currentSongId: 1,
     activePlaylistId: -1,
