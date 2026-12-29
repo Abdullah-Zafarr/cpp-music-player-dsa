@@ -786,7 +786,6 @@
             <div class="track-text">
               <div class="track-name">
                 ${esc(song.title)}
-                <span class="mode-pill ${song.hasAudio ? 'audio' : 'sim'}" style="margin-left:6px">${song.hasAudio ? 'AUDIO' : 'SIM'}</span>
               </div>
               <div class="track-artist">${esc(song.artist)}</div>
             </div>
